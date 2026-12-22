@@ -1,0 +1,72 @@
+from RattleGenerated.Prelude use ThisTarget
+mod proofs ⦃this_target : ThisTarget⦄ where
+
+pub from Rattle.core.specs.Lemmas.Auto use with_powers as default_tactic
+
+from Prim.Native.Nat use suc, zero, ℕ, ◌*◌, ◌+◌, ◌≤◌
+from Rattle.datumlock_rt.crate.needs use is_non_degenerate_tri-returns-clause-non_degenerate-goal
+from RattleIntegers.Integer use negsuc, pos, ℤ, ◌*ℤ◌, ◌+ℤ◌, ◌-ℤ◌, ◌≤ℤ◌
+from RattleIntegers.Proofs.Integer use eq_of_parts, integers, parts_of_eq
+from std.Path use refl, ◌≡◌
+
+nat_sq_ge1 : (n : ℕ) → 1 ≤ suc n * suc n
+nat_sq_ge1 zero = omega
+nat_sq_ge1 (suc n) = omega (nat_sq_ge1 n)
+
+sq_nonneg : (a : ℤ) → pos 0 ≤ℤ a *ℤ a
+sq_nonneg (pos n) = omega integers
+sq_nonneg (negsuc n) = omega integers
+
+sq_pos_suc : (n : ℕ) → pos 1 ≤ℤ pos (suc n) *ℤ pos (suc n)
+sq_pos_suc n = omega (integers, nat_sq_ge1 n)
+
+sq_pos_negsuc : (n : ℕ) → pos 1 ≤ℤ negsuc n *ℤ negsuc n
+sq_pos_negsuc n = omega (integers, nat_sq_ge1 n)
+
+add3_ge1_a : (a b c : ℤ) → pos 1 ≤ℤ a → pos 0 ≤ℤ b → pos 0 ≤ℤ c → pos 1 ≤ℤ (a +ℤ b +ℤ c)
+add3_ge1_a a b c ha hb hc = omega (integers, ha, hb, hc)
+
+add3_ge1_b : (a b c : ℤ) → pos 0 ≤ℤ a → pos 1 ≤ℤ b → pos 0 ≤ℤ c → pos 1 ≤ℤ (a +ℤ b +ℤ c)
+add3_ge1_b a b c ha hb hc = omega (integers, ha, hb, hc)
+
+add3_ge1_c : (a b c : ℤ) → pos 0 ≤ℤ a → pos 0 ≤ℤ b → pos 1 ≤ℤ c → pos 1 ≤ℤ (a +ℤ b +ℤ c)
+add3_ge1_c a b c ha hb hc = omega (integers, ha, hb, hc)
+
+sum_sq_pos : (a b c : ℤ) → (a ≡ pos 0 × b ≡ pos 0 × c ≡ pos 0 → ⊥) → pos 1 ≤ℤ (a *ℤ a +ℤ b *ℤ b +ℤ c *ℤ c)
+sum_sq_pos (pos (suc n)) b c _ = add3_ge1_a _ _ _ (sq_pos_suc n) (sq_nonneg b) (sq_nonneg c)
+sum_sq_pos (negsuc n) b c _ = add3_ge1_a _ _ _ (sq_pos_negsuc n) (sq_nonneg b) (sq_nonneg c)
+sum_sq_pos (pos zero) (pos (suc n)) c _ = add3_ge1_b _ _ _ (sq_nonneg (pos 0)) (sq_pos_suc n) (sq_nonneg c)
+sum_sq_pos (pos zero) (negsuc n) c _ = add3_ge1_b _ _ _ (sq_nonneg (pos 0)) (sq_pos_negsuc n) (sq_nonneg c)
+sum_sq_pos (pos zero) (pos zero) (pos (suc n)) _ = add3_ge1_c _ _ _ (sq_nonneg (pos 0)) (sq_nonneg (pos 0)) (sq_pos_suc n)
+sum_sq_pos (pos zero) (pos zero) (negsuc n) _ = add3_ge1_c _ _ _ (sq_nonneg (pos 0)) (sq_nonneg (pos 0)) (sq_pos_negsuc n)
+sum_sq_pos (pos zero) (pos zero) (pos zero) h = absurd (h (refl, refl, refl))
+
+eq_of_sub_zero : (a b : ℤ) → a -ℤ b ≡ pos 0 → a ≡ b
+eq_of_sub_zero a b h = eq_of_parts a b (omega (integers, parts_of_eq (a -ℤ b) (pos 0) h))
+
+pub is_non_degenerate_tri-returns-clause-non_degenerate {𝓁} : is_non_degenerate_tri-returns-clause-non_degenerate-goal {𝓁}
+is_non_degenerate_tri-returns-clause-non_degenerate known hlt =
+  let ux = known.args.tri.v1.x -ℤ known.args.tri.v0.x in
+  let uy = known.args.tri.v1.y -ℤ known.args.tri.v0.y in
+  let uz = known.args.tri.v1.z -ℤ known.args.tri.v0.z in
+  let vx = known.args.tri.v2.x -ℤ known.args.tri.v0.x in
+  let vy = known.args.tri.v2.y -ℤ known.args.tri.v0.y in
+  let vz = known.args.tri.v2.z -ℤ known.args.tri.v0.z in
+  let ex_cx = uy *ℤ vz -ℤ uz *ℤ vy in
+  let ex_cy = uz *ℤ vx -ℤ ux *ℤ vz in
+  let ex_cz = ux *ℤ vy -ℤ uy *ℤ vx in
+  sum_sq_pos ex_cx ex_cy ex_cz λ hz.
+    let eqx : uy *ℤ vz ≡ uz *ℤ vy = eq_of_sub_zero _ _ hz.0 in
+    let eqy : uz *ℤ vx ≡ ux *ℤ vz = eq_of_sub_zero _ _ hz.1 in
+    let eqz : ux *ℤ vy ≡ uy *ℤ vx = eq_of_sub_zero _ _ hz.2 in
+    grind (integers, hlt, eqx, eqy, eqz,
+      known.ux.is, known.uy.is, known.uz.is, known.vx.is, known.vy.is, known.vz.is,
+      known.saturating_mul.ensures.value, known.saturating_mul-2.ensures.value,
+      known.saturating_sub-cx.ensures.value,
+      known.saturating_mul-3.ensures.value, known.saturating_mul-4.ensures.value,
+      known.saturating_sub-cy.ensures.value,
+      known.saturating_mul-5.ensures.value, known.saturating_mul-6.ensures.value,
+      known.saturating_sub-cz.ensures.value,
+      known.saturating_mul-7.ensures.value, known.saturating_mul-8.ensures.value,
+      known.saturating_add.ensures.value, known.saturating_mul-9.ensures.value,
+      known.saturating_add-mag_sq.ensures.value)

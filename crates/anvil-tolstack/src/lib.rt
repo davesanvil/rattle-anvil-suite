@@ -1,0 +1,319 @@
+#![targets("x86_64-linux")]
+#![total]
+
+//! Verified integer SI physical-unit kernel, worst-case tolerance stackup,
+//! rational safety-factor gate, and sound 1e4 interval trigonometry.
+
+pub const MAX_DIM_UM: u64 = 2_000_000;
+pub const MAX_FORCE_N: u64 = 100_000;
+pub const MAX_MILLIDEG: u64 = 360_000;
+pub const TRIG_SCALE: u64 = 10_000;
+
+/// Length in micrometers (`1 mm = 1_000 um`), bounded to `MAX_DIM_UM`.
+#[derive(Clone, Copy)]
+pub struct Um {
+    pub val: u64,
+    ghost bound: { val ≤ specs.max_dim_um },
+}
+
+impl Um {
+    #[total]
+    #[never_panics]
+    pub fn new(val: u64) -> Option<Um>
+        ensures {
+            elim result [
+              | Some u ↦ u.val ≡ val × val ≤ specs.max_dim_um
+              | None ↦ specs.max_dim_um < val
+            ]
+        }
+    {
+        if val <= MAX_DIM_UM {
+            Some(Um { val })
+        } else {
+            None
+        }
+    }
+}
+
+/// Force in Newtons (`N`), bounded to `MAX_FORCE_N`.
+#[derive(Clone, Copy)]
+pub struct Newton {
+    pub val: u64,
+    ghost bound: { val ≤ specs.max_force_n },
+}
+
+impl Newton {
+    #[total]
+    #[never_panics]
+    pub fn new(val: u64) -> Option<Newton>
+        ensures {
+            elim result [
+              | Some n ↦ n.val ≡ val × val ≤ specs.max_force_n
+              | None ↦ specs.max_force_n < val
+            ]
+        }
+    {
+        if val <= MAX_FORCE_N {
+            Some(Newton { val })
+        } else {
+            None
+        }
+    }
+}
+
+/// Angle in millidegrees (`1 deg = 1_000 mdeg`), bounded to `MAX_MILLIDEG`.
+#[derive(Clone, Copy)]
+pub struct Millideg {
+    pub val: u64,
+    ghost bound: { val ≤ specs.max_millideg },
+}
+
+impl Millideg {
+    #[total]
+    #[never_panics]
+    pub fn new(val: u64) -> Option<Millideg>
+        ensures {
+            elim result [
+              | Some a ↦ a.val ≡ val × val ≤ specs.max_millideg
+              | None ↦ specs.max_millideg < val
+            ]
+        }
+    {
+        if val <= MAX_MILLIDEG {
+            Some(Millideg { val })
+        } else {
+            None
+        }
+    }
+}
+
+/// Asymmetric engineering tolerance band in micrometers (`nom - minus ..= nom + plus`).
+#[derive(Clone, Copy)]
+pub struct ToleranceBand {
+    pub nom_um: u64,
+    pub minus_um: u64,
+    pub plus_um: u64,
+    ghost valid: { minus_um ≤ nom_um × nom_um + plus_um ≤ specs.max_dim_um },
+}
+
+impl ToleranceBand {
+    #[total]
+    #[never_panics]
+    pub fn new(nom_um: u64, minus_um: u64, plus_um: u64) -> Option<ToleranceBand>
+        ensures {
+            elim result [
+              | Some b ↦
+                  b.nom_um ≡ nom_um
+                  × b.minus_um ≡ minus_um
+                  × b.plus_um ≡ plus_um
+                  × specs.ValidBand nom_um minus_um plus_um
+              | None ↦
+                  (nom_um < minus_um) ⊎ (specs.max_dim_um < nom_um + plus_um)
+            ]
+        }
+    {
+        if minus_um <= nom_um && plus_um <= MAX_DIM_UM && nom_um <= MAX_DIM_UM - plus_um {
+            Some(ToleranceBand {
+                nom_um,
+                minus_um,
+                plus_um,
+            })
+        } else {
+            None
+        }
+    }
+}
+
+/// Sound fixed-point trigonometric interval bounds scaled by `10_000`.
+#[derive(Clone, Copy)]
+pub struct TrigBounds1e4 {
+    pub cos_lo: u64,
+    pub cos_hi: u64,
+    pub sin_lo: u64,
+    pub sin_hi: u64,
+    ghost valid: {
+        cos_lo ≤ cos_hi
+        × cos_hi ≤ specs.trig_scale
+        × sin_lo ≤ sin_hi
+        × sin_hi ≤ specs.trig_scale
+    },
+}
+
+impl TrigBounds1e4 {
+    #[total]
+    #[never_panics]
+    pub fn new(cos_lo: u64, cos_hi: u64, sin_lo: u64, sin_hi: u64) -> Option<TrigBounds1e4>
+        ensures {
+            elim result [
+              | Some t ↦
+                  t.cos_lo ≡ cos_lo
+                  × t.cos_hi ≡ cos_hi
+                  × t.sin_lo ≡ sin_lo
+                  × t.sin_hi ≡ sin_hi
+                  × specs.ValidTrigBounds cos_lo cos_hi sin_lo sin_hi
+              | None ↦
+                  (cos_hi < cos_lo)
+                  ⊎ (specs.trig_scale < cos_hi)
+                  ⊎ (sin_hi < sin_lo)
+                  ⊎ (specs.trig_scale < sin_hi)
+            ]
+        }
+    {
+        if cos_lo <= cos_hi && cos_hi <= TRIG_SCALE && sin_lo <= sin_hi && sin_hi <= TRIG_SCALE {
+            Some(TrigBounds1e4 {
+                cos_lo,
+                cos_hi,
+                sin_lo,
+                sin_hi,
+            })
+        } else {
+            None
+        }
+    }
+}
+
+/// Minimum possible dimension (`nom - minus`) of a tolerance band.
+#[total]
+#[never_panics]
+pub fn band_min_um(b: ToleranceBand) -> u64
+    ensures { result ≡ b.nom_um - b.minus_um }
+{
+    b.nom_um - b.minus_um
+}
+
+/// Maximum possible dimension (`nom + plus`) of a tolerance band.
+#[total]
+#[never_panics]
+pub fn band_max_um(b: ToleranceBand) -> u64
+    ensures { result ≡ b.nom_um + b.plus_um }
+{
+    b.nom_um + b.plus_um
+}
+
+/// Worst-case diametral/linear clearance (`outer_min - inner_max`), or `None` on interference.
+#[total]
+#[never_panics]
+pub fn worst_case_clearance_um(outer_min_um: u64, inner_max_um: u64) -> Option<u64>
+    ensures {
+        elim result [
+          | Some c ↦ inner_max_um ≤ outer_min_um × c ≡ outer_min_um - inner_max_um
+          | None ↦ outer_min_um < inner_max_um
+        ]
+    }
+{
+    if outer_min_um >= inner_max_um {
+        Some(outer_min_um - inner_max_um)
+    } else {
+        None
+    }
+}
+
+/// Returns `true` iff worst-case clearance between `outer` and `inner` is at least `min_clear_um`.
+#[total]
+#[never_panics]
+pub fn has_clearance(outer: ToleranceBand, inner: ToleranceBand, min_clear_um: u64) -> bool
+    requires { min_clear_um ≤ specs.max_dim_um }
+    ensures {
+        (result ≡ true) ↔ specs.HasClearance (outer.nom_um - outer.minus_um) (inner.nom_um + inner.plus_um) min_clear_um
+    }
+{
+    let outer_min = band_min_um(outer);
+    let inner_max = band_max_um(inner);
+    inner_max + min_clear_um <= outer_min
+}
+
+/// Symmetric two-sided stack check: `rail_max + 2 * (layer_a_max + layer_b_max + min_clear) <= outer_min`.
+#[total]
+#[never_panics]
+pub fn worst_case_stack_2x(
+    rail_max_um: u64,
+    layer_a_max_um: u64,
+    layer_b_max_um: u64,
+    min_clear_um: u64,
+    outer_min_um: u64,
+) -> bool
+    requires bounds {
+        rail_max_um ≤ specs.max_dim_um
+        × layer_a_max_um ≤ specs.max_dim_um
+        × layer_b_max_um ≤ specs.max_dim_um
+        × min_clear_um ≤ specs.max_dim_um
+        × outer_min_um ≤ specs.max_dim_um
+    }
+    ensures {
+        (result ≡ true) ↔ specs.Stack2xClear rail_max_um layer_a_max_um layer_b_max_um min_clear_um outer_min_um
+    }
+{
+    let required_um = rail_max_um + 2 * (layer_a_max_um + layer_b_max_um + min_clear_um);
+    outer_min_um >= required_um
+}
+
+/// Overflow-free rational safety-factor gate: `0 < load_n`, `0 < sf_num`,
+/// and `load_n * sf_num <= capacity_n * sf_den`.
+#[total]
+#[never_panics]
+pub fn safety_factor_pass(load_n: u64, capacity_n: u64, sf_num: u64, sf_den: u64) -> bool
+    requires bounds {
+        0 < sf_den
+        × load_n ≤ specs.max_force_n
+        × capacity_n ≤ specs.max_force_n
+        × sf_num ≤ 100
+    }
+    ensures {
+        (result ≡ true) ↔ specs.SafetyFactorPass load_n capacity_n sf_num sf_den
+    }
+{
+    if load_n == 0 || sf_num == 0 {
+        return false;
+    }
+    (load_n as u128) * (sf_num as u128) <= (capacity_n as u128) * (sf_den as u128)
+}
+
+/// Conservative ceiling product `(dist_um * scale_1e4 + 9_999) / 10_000`.
+#[total]
+#[never_panics]
+pub fn ceil_trig_um(dist_um: u64, scale_1e4: u64) -> u64
+    requires bounds {
+        dist_um ≤ specs.max_dim_um
+        × scale_1e4 ≤ specs.trig_scale
+    }
+    ensures { result ≡ specs.ceil_trig dist_um scale_1e4 }
+{
+    (dist_um * scale_1e4 + 9_999) / 10_000
+}
+
+/// Conservative floor product `(dist_um * scale_1e4) / 10_000`.
+#[total]
+#[never_panics]
+pub fn floor_trig_um(dist_um: u64, scale_1e4: u64) -> u64
+    requires bounds {
+        dist_um ≤ specs.max_dim_um
+        × scale_1e4 ≤ specs.trig_scale
+    }
+    ensures { result ≡ specs.floor_trig dist_um scale_1e4 }
+{
+    (dist_um * scale_1e4) / 10_000
+}
+
+/// Sound 1e4 interval cosine/sine lookup for discrete angles (`0 / 20 / 35 / 45 / 60 / 90 deg`).
+#[total]
+#[never_panics]
+pub fn lookup_trig_1e4(angle_mdeg: u64) -> Option<TrigBounds1e4>
+    ensures {
+        elim result [
+          | Some t ↦
+              specs.ValidTrigBounds t.cos_lo t.cos_hi t.sin_lo t.sin_hi
+              × specs.TrigMatch angle_mdeg t.cos_lo t.cos_hi t.sin_lo t.sin_hi
+          | None ↦ specs.UnsupportedAngle angle_mdeg
+        ]
+    }
+{
+    match angle_mdeg {
+        0 => Some(TrigBounds1e4 { cos_lo: 10_000, cos_hi: 10_000, sin_lo: 0, sin_hi: 0 }),
+        20_000 => Some(TrigBounds1e4 { cos_lo: 9_396, cos_hi: 9_397, sin_lo: 3_420, sin_hi: 3_421 }),
+        35_000 => Some(TrigBounds1e4 { cos_lo: 8_191, cos_hi: 8_192, sin_lo: 5_735, sin_hi: 5_736 }),
+        45_000 => Some(TrigBounds1e4 { cos_lo: 7_071, cos_hi: 7_072, sin_lo: 7_071, sin_hi: 7_072 }),
+        60_000 => Some(TrigBounds1e4 { cos_lo: 5_000, cos_hi: 5_000, sin_lo: 8_660, sin_hi: 8_661 }),
+        90_000 => Some(TrigBounds1e4 { cos_lo: 0, cos_hi: 0, sin_lo: 10_000, sin_hi: 10_000 }),
+        _ => None,
+    }
+}

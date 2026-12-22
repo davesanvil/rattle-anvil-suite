@@ -1,0 +1,85 @@
+from RattleGenerated.Prelude use ThisTarget
+mod invariants ⦃this_target : ThisTarget⦄ where
+
+from Prim.Native.Nat use ℕ, ◌+◌, ◌-◌, ◌≤◌
+from RattleIntegers.Integer use pos, ◌<ℤ◌, ◌≤ℤ◌
+from Rattle.rattle_gcode_guard.crate.given use
+    bytes_contains_ci-given,
+    bytes_eq-given,
+    crc32_ieee-given,
+    find_eocd_offset-given,
+    is_safe_zip_entry_name-given,
+    parse_decimal_scaled_um-given,
+    strip_line_comments_end-given,
+    validate_3mf_envelope-given,
+    validate_gcode_stream-given
+from native.List use length
+from std.Path use ◌≡◌
+
+abbrev pub parse_decimal_scaled_um {𝓁} : parse_decimal_scaled_um-given {𝓁, _}
+parse_decimal_scaled_um = record {
+  digits = λ now.
+      now.i ≤ length now.digits.now
+      × pos 0 ≤ℤ now.int_part × now.int_part ≤ℤ pos 10000000010
+      × pos 0 ≤ℤ now.frac_part × now.frac_part <ℤ now.frac_div
+      × pos 1 ≤ℤ now.frac_div × now.frac_div ≤ℤ pos 10000000;
+  digits-measure = λ now. length now.digits - now.i;
+}
+
+abbrev pub strip_line_comments_end {𝓁} : strip_line_comments_end-given {𝓁, _}
+strip_line_comments_end = record {
+  scan = λ now. now.i ≤ length now.line.now;
+  scan-measure = λ now. length now.line - now.i;
+}
+
+abbrev pub validate_gcode_stream {𝓁} : validate_gcode_stream-given {𝓁, _}
+validate_gcode_stream = record {
+  lines = λ now. now.pos ≤ now.total_len × now.total_len ≡ length now.gcode.now;
+  lines-measure = λ now. now.total_len - now.pos;
+  line_scan = λ now. now.line_start ≤ now.pos × now.pos ≤ now.total_len;
+  line_scan-measure = λ now. now.total_len - now.pos;
+  words = λ now. now.cur ≤ length now.line.now;
+  words-measure = λ now. length now.line - now.cur;
+  val_scan = λ now. now.val_start ≤ now.cur × now.cur ≤ length now.line.now;
+  val_scan-measure = λ now. length now.line - now.cur;
+}
+
+abbrev pub bytes_eq {𝓁} : bytes_eq-given {𝓁, _}
+bytes_eq = record {
+  eq = λ now. now.i ≤ length now.a.now × length now.a.now ≡ length now.b.now;
+  eq-measure = λ now. length now.a - now.i;
+}
+
+abbrev pub bytes_contains_ci {𝓁} : bytes_contains_ci-given {𝓁, _}
+bytes_contains_ci = record {
+  outer = λ now. now.i ≤ now.limit + 1;
+  outer-measure = λ now. now.limit + 1 - now.i;
+  inner = λ now. now.j ≤ length now.needle_upper.now;
+  inner-measure = λ now. length now.needle_upper - now.j;
+}
+
+abbrev pub is_safe_zip_entry_name {𝓁} : is_safe_zip_entry_name-given {𝓁, _}
+is_safe_zip_entry_name = record {
+  scan = λ now. now.seg_start ≤ now.i × now.i ≤ length now.name.now + 1;
+  scan-measure = λ now. length now.name + 1 - now.i;
+}
+
+abbrev pub crc32_ieee {𝓁} : crc32_ieee-given {𝓁, _}
+crc32_ieee = record {
+  bytes = λ now. now.i ≤ length now.data.now;
+  bytes-measure = λ now. length now.data - now.i;
+  bits = λ now. now.bit ≤ 8;
+  bits-measure = λ now. 8 - now.bit;
+}
+
+abbrev pub find_eocd_offset {𝓁} : find_eocd_offset-given {𝓁, _}
+find_eocd_offset = record {
+  eocd_pos = λ now. now.max_back ≤ now.pos × now.pos + 22 ≤ length now.bytes.now;
+  eocd_pos-measure = λ now. now.pos - now.max_back;
+}
+
+abbrev pub validate_3mf_envelope {𝓁} : validate_3mf_envelope-given {𝓁, _}
+validate_3mf_envelope = record {
+  entries = λ now. now.entry_idx ≤ now.entries_total × now.cd_cursor ≤ now.cd_end × now.plate_count ≤ now.entry_idx;
+  entries-measure = λ now. now.entries_total - now.entry_idx;
+}

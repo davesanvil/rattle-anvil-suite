@@ -1,0 +1,9 @@
+[package]
+name = "rattle-coldgate"
+version = "0.1.0"
+edition = "2021"
+license.workspace = true
+publish = false
+description = "1:1 Rust verification mirror for crates/rattle-coldgate"
+
+[dependencies]

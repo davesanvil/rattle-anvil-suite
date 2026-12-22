@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="parchment">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none';">
+  <title>Porch Solar Mount &amp; Rattle Suite — Dave's Anvil</title>
+  <link rel="icon" type="image/svg+xml" href="assets/crown-anvil.svg">
+  <link rel="stylesheet" href="assets/tokens.css">
+  <link rel="stylesheet" href="assets/suite.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to main content</a>
+  <div class="page-shell">
+    <header class="chronicle-header">
+      <div class="header-top">
+        <div class="brand-lockup">
+          <img src="assets/crown-anvil.svg" alt="Dave's Anvil Crown-on-Anvil Heraldic Mark" width="48" height="48" class="brand-mark">
+          <div>
+            <p class="kicker">Dave's Anvil · Ponytail KF6 Engineering Chronicle</p>
+            <h1>Porch Solar Mount &amp; Rattle Verification Suite</h1>
+            <p class="subtitle">100% metal load path (Ponytail r3) backed by zero-axiom integer Rattle invariants.</p>
+          </div>
+        </div>
+        <div class="header-badges">
+          <span class="pill pill-ok">[PASS] Rule #1: 0 N Plastic Load</span>
+          <span class="pill pill-ok">[PASS] 5/5 Crates Proved (0 Axioms)</span>
+        </div>
+      </div>
+      <nav class="top-nav" aria-label="Suite pages">
+        <a class="nav-link nav-link-active" href="index.html" aria-current="page">Overview &amp; Parity Matrix</a>
+        <a class="nav-link" href="porch-load-visualizer.html">Load Path Visualizer (r2 vs r3)</a>
+        <a class="nav-link" href="porch-mount-pocket-guide.html">Pocket Build Plan &amp; Rattle Gate</a>
+      </nav>
+    </header>
+
+    <main id="main" class="stack-md">
+      <section class="notice-banner" aria-labelledby="site-check-heading">
+        <h2 id="site-check-heading">Mandatory Engineering Disclosure &amp; Qualified Site Wind-Load Check</h2>
+        <p><strong>Site wind load still requires a qualified site check</strong> covering local gust exposure, porch roof/railing framing, and structural post anchorage before permanent outdoor installation.</p>
+        <ul class="assumptions-list">
+          <li><strong>Worst-case RS-M250B panel loads (Nov 2026 datasheet):</strong> 1540 × 760 × 30 mm (1.1704 m², 12.2 kg), 2400 Pa negative uplift (<strong>2.81 kN / 2,810 N</strong>), 5400 Pa positive snow/downforce (<strong>6.32 kN / 6,320 N</strong>), 14 × (7.62 × 10.16 mm) oblong mounting slots, 802.6 mm inner / 1214.1 mm outer / 729.0 mm cross-width spacing.</li>
+          <li><strong>Tilt-strut worst-case compression:</strong> up to <strong>1,765 N/frame</strong> at 20° under 2.81 kN load (9,627 N grazing at 0° unbolted, resolved in r3 by a positive 0° bolted stow tie).</li>
+          <li><strong>Minimum safety floors enforced in code:</strong> ≥ 2× uplift capacity on metal mount path and independent rated post tether, ≥ 2× Euler buckling margin on the 1× 25 × 25 × 3.2 mm (1" × 1/8") aluminum angle strut (P<sub>cr</sub> = 37,000 N), 0 N structural load on printed polymers, and 1× flat 0.4 mm H2C-compatible TPU non-marring bumper pad only.</li>
+        </ul>
+      </section>
+
+      <section class="grid-2" aria-label="Interactive engineering tools">
+        <article class="card stack-sm">
+          <div class="pill pill-ok">[PASS] Interactive Schematic</div>
+          <h2>Porch Load Path Visualizer (r2 vs r3)</h2>
+          <p>Compare the rejected Draft r2 printed-saddle load path against the Ponytail r3 100% metal load path across 0°, 20°, 35°, and 45° tilt angles with live Euler buckling and bolt-overload readouts.</p>
+          <div>
+            <a class="nav-link nav-link-active" href="porch-load-visualizer.html">Open Load Path Visualizer</a>
+          </div>
+        </article>
+
+        <article class="card stack-sm">
+          <div class="pill pill-ok">[PASS] Field Check &amp; Build Plan</div>
+          <h2>Pocket Build Guide &amp; Rattle-Parity Gate</h2>
+          <p>Run the 4-step porch build plan, enter tape-measure &amp; magnet/cap inspection values into the live integer micrometer/Newton Rattle-parity gate, and review fleet/hold posture.</p>
+          <div>
+            <a class="nav-link nav-link-active" href="porch-mount-pocket-guide.html">Open Pocket Guide &amp; Field Gate</a>
+          </div>
+        </article>
+      </section>
+
+      <section class="card stack-sm" aria-labelledby="matrix-heading">
+        <h2 id="matrix-heading">5-Crate Rattle Formal Verification &amp; Rust Parity Matrix</h2>
+        <p class="subtitle">Pure Rattle sources (<code class="mono">crates/*</code>) declare <code class="mono">#![total]</code> with zero axioms and zero <code class="mono">proved = False</code> escapes, mirrored 1:1 by executable Rust suites (<code class="mono">rust/*</code>).</p>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Crate</th>
+                <th>Domain &amp; Critical Guard</th>
+                <th>Local Verification</th>
+                <th>x86_64-linux Formal Proof</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code class="mono">anvil-tolstack</code></td>
+                <td>Integer SI units (<code class="mono">Um</code>, <code class="mono">Newton</code>, <code class="mono">Millideg</code>), worst-case tolerance stackup, 2× safety-factor gate, <code class="mono">1e4</code> interval trig</td>
+                <td><span class="pill pill-ok">[PASS] Rust + Warden Surface</span></td>
+                <td><span class="pill pill-ok">[PASS] Proved (0 axioms)</span></td>
+              </tr>
+              <tr>
+                <td><code class="mono">porch_mount_invariants</code></td>
+                <td>Dogfoods <code class="mono">anvil-tolstack</code>: Rule #1 (<code class="mono">0 N</code> plastic), <code class="mono">37 kN</code> Al angle strut, <code class="mono">RS-M250B</code> slots/washers, <code class="mono">0.4 mm</code> single TPU pad</td>
+                <td><span class="pill pill-ok">[PASS] Rust + Warden Surface</span></td>
+                <td><span class="pill pill-ok">[PASS] Proved (0 axioms)</span></td>
+              </tr>
+              <tr>
+                <td><code class="mono">datumlock-rt</code></td>
+                <td><code class="mono">84 + 50*n</code> binary STL parser to <code class="mono">i64 µm</code>, <code class="mono">O(E log E)</code> half-edge watertight manifold check, plane &amp; bore gates</td>
+                <td><span class="pill pill-ok">[PASS] Rust + Warden Surface</span></td>
+                <td><span class="pill pill-ok">[PASS] Proved (0 axioms)</span></td>
+              </tr>
+              <tr>
+                <td><code class="mono">rattle-coldgate</code></td>
+                <td>Constant-time <code class="mono">[u8; 32]</code> witness &amp; anti-flake verifier, digest-bound approval tokens, fail-closed MCP airlock</td>
+                <td><span class="pill pill-ok">[PASS] Rust + Warden Surface</span></td>
+                <td><span class="pill pill-ok">[PASS] Proved (0 axioms)</span></td>
+              </tr>
+              <tr>
+                <td><code class="mono">rattle-gcode-guard</code></td>
+                <td>Modal G-code &amp; STORED <code class="mono">.3mf</code> envelope validator catching <code class="mono">350×320</code> H2D to <code class="mono">330×320</code> H2C Vortek collisions</td>
+                <td><span class="pill pill-ok">[PASS] Rust + Warden Surface</span></td>
+                <td><span class="pill pill-ok">[PASS] Proved (0 axioms)</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="card stack-sm" aria-labelledby="nogo-heading">
+        <h2 id="nogo-heading">Draft r2 NO-GO Fixes Enforced Across All Tools</h2>
+        <div class="grid-3">
+          <div class="card-well">
+            <h3>[PASS] Option B / Option A Metal Path</h3>
+            <p>Post-to-post <code class="mono">1-5/8" × 13/16"</code> Al strut ledger (preferred) or closed <code class="mono">3 × 38 mm</code> 304 SS rail U-stirrup + independent rated post tether. Zero plastic in load path.</p>
+          </div>
+          <div class="card-well">
+            <h3>[PASS] 1× Al Angle Strut (37 kN P<sub>cr</sub>)</h3>
+            <p>Replaces r2 twin <code class="mono">3 × 25 mm</code> flat bars (<code class="mono">662 N/pair</code> Euler collapse) with <code class="mono">1× 25 × 25 × 3.2 mm</code> Al angle (<code class="mono">37,000 N</code>) + positive <code class="mono">0°</code> bolted stow tie.</p>
+          </div>
+          <div class="card-well">
+            <h3>[PASS] Fasteners &amp; 1 Flat TPU Pad</h3>
+            <p><code class="mono">M6/M8</code> 304/316 SS bolts + <code class="mono">≥ 18–20 mm</code> fender washers + galvanic isolating washers. Coupons 2–4 deleted; print only 1 flat <code class="mono">0.4 mm</code> TPU pad (no ASA/ABS, no Loctite).</p>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="chronicle-footer">
+      <span>Dave's Anvil · Porch Solar Mount Ponytail KF6 Package</span>
+      <span>Contact: <a href="mailto:court@davesanvil.io">court@davesanvil.io</a> · <a href="https://davesanvil.io/">davesanvil.io</a></span>
+    </footer>
+  </div>
+</body>
+</html>

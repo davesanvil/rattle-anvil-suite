@@ -1,0 +1,56 @@
+from RattleGenerated.Prelude use ThisTarget
+mod proofs ⦃this_target : ThisTarget⦄ where
+
+pub from Rattle.core.specs.Lemmas.Auto use auto as default_tactic
+
+from Prim.Native.Nat use ℕ, suc, bit_or, bit_xor, ◌+◌, ◌<◌, ◌≤◌
+from Rattle.rattle_coldgate.crate.needs use digest_eq-loop-i-preserved-goal
+from native.Bits use
+    bit_xor_self, eq_of_test_bit-eq, test_bit, test_bit-bit_or, test_bit-bit_xor, zero-bit_or,
+    zero-test_bit
+from native.List use get_elem?-eq-get_or, get_or, get_or-take, take, take-suc, take-take
+from std.Path use ap, ◌≡◌
+
+or_xor_zero : (acc x y : ℕ) → bit_or acc (bit_xor x y) ≡ 0 → acc ≡ 0 × x ≡ y
+or_xor_zero acc x y h =
+  ( eq_of_test_bit-eq acc 0 λ k.
+      grind_qf (ap (λ z. test_bit z k) h, test_bit-bit_or acc (bit_xor x y) k, zero-test_bit k)
+  , eq_of_test_bit-eq x y λ k.
+      grind_qf (ap (λ z. test_bit z k) h, test_bit-bit_or acc (bit_xor x y) k,
+                test_bit-bit_xor x y k, zero-test_bit k)
+  )
+
+pub digest_eq-loop-i-preserved {𝓁} : digest_eq-loop-i-preserved-goal {𝓁}
+digest_eq-loop-i-preserved known =
+  let a = known.args.a.now in
+  let b = known.args.b.now in
+  let i = known.loop-i.i in
+  let i' = known.i.result in
+  let acc = known.loop-i.acc in
+  let acc' = known.acc.result in
+  let ea = known.element-a.value in
+  let eb = known.element-b.value in
+  let inv = known.loop-i.invariant in
+  let ha : i < _ = omega (known.ranges.a-length, known.loop-i-test.is) in
+  let hb : i < _ = omega (known.ranges.b-length, known.loop-i-test.is) in
+  let gea = get_elem?-eq-get_or a 0 ha in
+  let geb = get_elem?-eq-get_or b 0 hb in
+  let tsa = take-suc a i 0 ha in
+  let tsb = take-suc b i 0 hb in
+  let fwd : acc' ≡ 0 → take i' a ≡ take i' b = λ h0.
+    let (hacc, heq) = or_xor_zero acc ea eb (grind_qf (known.acc.is, h0)) in
+    let hprev = inv.1 hacc in
+    grind_qf (known.i.is, hprev, heq, tsa, tsb, gea, geb, known.element-a.is, known.element-b.is)
+  in
+  let bwd : take i' a ≡ take i' b → acc' ≡ 0 = λ ht.
+    let hti : take i a ≡ take i b =
+      grind_qf (known.i.is, ht, take-take i (suc i) a, take-take i (suc i) b)
+    in
+    let hacc : acc ≡ 0 = inv.2 hti in
+    let helem : get_or a i 0 ≡ get_or b i 0 =
+      grind_qf (known.i.is, ht, get_or-take (suc i) a i 0 omega, get_or-take (suc i) b i 0 omega)
+    in
+    let heq : ea ≡ eb = grind_qf (helem, gea, geb, known.element-a.is, known.element-b.is) in
+    grind_qf (known.acc.is, hacc, heq, zero-bit_or 0, bit_xor_self eb)
+  in
+  (omega (known.i.is, known.loop-i-test.is), fwd, bwd)

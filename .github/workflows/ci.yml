@@ -1,0 +1,149 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Rust mirrors, Rattle warden surface, privacy & DOM smoke
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up stable Rust toolchain
+        uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+        with:
+          components: clippy
+
+      - name: Cache Cargo artifacts
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: "22"
+
+      - name: Set up headless Chrome
+        id: chrome
+        uses: browser-actions/setup-chrome@48ad923757ca74d66703209fe939badbdf80f2f4 # v2
+
+      - name: Rust clippy (--all-targets -D warnings)
+        run: cargo clippy --workspace --all-targets --locked -- -D warnings
+
+      - name: Rust test suite
+        run: cargo test --workspace --locked
+
+      - name: Black-box public .rlib & web acceptance suite
+        run: python3 -B scripts/acceptance_blackbox.py
+
+      - name: Fetch pinned rattle-warden & audit all 5 Rattle crates
+        env:
+          WARDEN_REPO: https://github.com/davesanvil/rattle-warden.git
+          WARDEN_SHA: 411c0cfebecc3f61973006d53e2c4a4f6f4f3ce1
+        run: |
+          set -euo pipefail
+          WARDEN_DIR="$RUNNER_TEMP/rattle-warden"
+          git init -q "$WARDEN_DIR"
+          git -C "$WARDEN_DIR" remote add origin "$WARDEN_REPO"
+          git -C "$WARDEN_DIR" fetch --depth 1 origin "$WARDEN_SHA"
+          git -C "$WARDEN_DIR" checkout -q FETCH_HEAD
+          test "$(git -C "$WARDEN_DIR" rev-parse HEAD)" = "$WARDEN_SHA"
+
+          # Fail closed on RED, unread, or axiom findings (warden surface exits 0 on reviewable findings).
+          PYTHONSAFEPATH=1 PYTHONPATH="$WARDEN_DIR" python3 -B - "$WARDEN_DIR" <<'PY'
+          import json
+          import os
+          from pathlib import Path
+          import subprocess
+          import sys
+
+          warden_dir = sys.argv[1]
+          crates = [
+              "anvil-tolstack",
+              "porch_mount_invariants",
+              "datumlock-rt",
+              "rattle-coldgate",
+              "rattle-gcode-guard",
+          ]
+          failed = False
+          run_env = {**os.environ, "PYTHONSAFEPATH": "1", "PYTHONPATH": warden_dir}
+          for pkg in crates:
+              target = str(Path("crates") / pkg)
+              proc = subprocess.run(
+                  [sys.executable, "-B", "-m", "warden", "surface", "--json", target],
+                  env=run_env,
+                  text=True,
+                  capture_output=True,
+                  check=False,
+              )
+              if proc.returncode != 0:
+                  print(f"[FAIL] warden surface {target} exited {proc.returncode}: {proc.stderr.strip()}", file=sys.stderr)
+                  failed = True
+                  continue
+              payload = json.loads(proc.stdout)
+              findings = payload.get("findings", [])
+              red = [f for f in findings if f.get("level") == "red"]
+              unread = [f for f in findings if f.get("code") == "unread"]
+              axioms = [f for f in findings if f.get("code") in ("axiom-declared", "axioms")]
+              reads = [f for f in findings if f.get("level") == "read"]
+              skips = [f for f in findings if f.get("level") == "skip"]
+              print(
+                  f"[{'FAIL' if (red or unread or axioms) else 'PASS'}] {target}: "
+                  f"{len(red)} red, {len(unread)} unread, {len(axioms)} axioms, "
+                  f"{len(reads)} read, {len(skips)} skip"
+              )
+              if red or unread or axioms:
+                  failed = True
+                  for item in (red + unread + axioms):
+                      print(f"  -> {item.get('path')}:{item.get('line')}: {item.get('message')}", file=sys.stderr)
+          if failed:
+              sys.exit(1)
+          PY
+
+      - name: Privacy & topology scan
+        run: python3 -B scripts/privacy_scan.py .
+
+      - name: Headless Chrome DOM, CSP & viewport smoke test
+        env:
+          CHROME_PATH: ${{ steps.chrome.outputs.chrome-path }}
+        run: node scripts/dom_smoke.mjs
+
+  gitleaks:
+    name: Secret scan (gitleaks)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - name: Checkout repository history
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Scan for secrets
+        uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e # v3.0.0
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          GITLEAKS_ENABLE_COMMENTS: "false"
+          GITLEAKS_ENABLE_UPLOAD_ARTIFACT: "false"

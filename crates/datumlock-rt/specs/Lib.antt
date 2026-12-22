@@ -1,0 +1,62 @@
+-- Formal specification predicates for pure-integer binary STL metrology and manifold verification.
+
+from Prim.Native.Nat use ℕ, ◌*◌, ◌+◌, ◌≤◌, ◌<◌
+from RattleIntegers.Integer use magnitude, pos, ℤ, ◌*ℤ◌, ◌+ℤ◌, ◌-ℤ◌, ◌≤ℤ◌
+from std.Bool use Bool, true
+from std.Path use ◌≡◌
+
+abbrev pub max_triangles : ℕ
+max_triangles = 8192
+
+abbrev pub max_edges : ℕ
+max_edges = 24576
+
+abbrev pub max_coord_um : ℤ
+max_coord_um = pos 10000000
+
+abbrev pub min_weld_um : ℤ
+min_weld_um = pos 1
+
+abbrev pub max_weld_um : ℤ
+max_weld_um = pos 1000
+
+abbrev pub FiniteStlHeader : ℕ → ℕ → Type 0
+FiniteStlHeader byte_len tri_count =
+    0 < tri_count
+    × tri_count ≤ max_triangles
+    × byte_len ≡ 84 + 50 * tri_count
+
+abbrev pub ValidQuantizedCoord : ℤ → Type 0
+ValidQuantizedCoord coord_um =
+    (pos 0 -ℤ max_coord_um) ≤ℤ coord_um × coord_um ≤ℤ max_coord_um
+
+abbrev pub ValidWeldTol : ℤ → Type 0
+ValidWeldTol weld_um =
+    min_weld_um ≤ℤ weld_um × weld_um ≤ℤ max_weld_um
+
+abbrev pub NonDegenerateTri : ℤ → ℤ → ℤ → ℤ → ℤ → ℤ → ℤ → ℤ → ℤ → Type 0
+NonDegenerateTri x0 y0 z0 x1 y1 z1 x2 y2 z2 =
+    let ux = x1 -ℤ x0 in
+    let uy = y1 -ℤ y0 in
+    let uz = z1 -ℤ z0 in
+    let vx = x2 -ℤ x0 in
+    let vy = y2 -ℤ y0 in
+    let vz = z2 -ℤ z0 in
+    let cx = uy *ℤ vz -ℤ uz *ℤ vy in
+    let cy = uz *ℤ vx -ℤ ux *ℤ vz in
+    let cz = ux *ℤ vy -ℤ uy *ℤ vx in
+    pos 1 ≤ℤ (cx *ℤ cx +ℤ cy *ℤ cy +ℤ cz *ℤ cz)
+
+abbrev pub IsWatertightManifold : ℕ → ℕ → ℕ → ℕ → Bool → Type 0
+IsWatertightManifold tri_count open_edges non_manifold_edges degen_tris ok =
+    (ok ≡ true → (0 < tri_count × open_edges ≡ 0 × non_manifold_edges ≡ 0 × degen_tris ≡ 0))
+    × ((0 < tri_count × open_edges ≡ 0 × non_manifold_edges ≡ 0 × degen_tris ≡ 0) → ok ≡ true)
+
+abbrev pub PlaneZonePass : ℕ → ℕ → ℕ → ℕ → ℕ → Bool → Type 0
+PlaneZonePass tri_count matched min_verts worst_drift max_drift ok =
+    (ok ≡ true → (0 < tri_count × tri_count ≤ max_triangles × min_verts ≤ matched × worst_drift ≤ max_drift))
+    × ((0 < tri_count × tri_count ≤ max_triangles × min_verts ≤ matched × worst_drift ≤ max_drift) → ok ≡ true)
+
+abbrev pub CylinderZonePass : ℕ → ℕ → ℕ → ℕ → ℕ → Bool → Type 0
+CylinderZonePass r_nom radial_band max_drift matched min_verts ok =
+    ok ≡ true → (0 < r_nom × radial_band ≤ r_nom × max_drift ≤ r_nom × min_verts ≤ matched)

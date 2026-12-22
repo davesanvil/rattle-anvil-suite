@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="parchment">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none';">
+  <title>Porch Solar Mount Pocket Guide &amp; Rattle Gate — Dave's Anvil</title>
+  <link rel="icon" type="image/svg+xml" href="assets/crown-anvil.svg">
+  <link rel="stylesheet" href="assets/tokens.css">
+  <link rel="stylesheet" href="assets/suite.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to main content</a>
+  <div class="page-shell">
+    <header class="chronicle-header">
+      <div class="header-top">
+        <div class="brand-lockup">
+          <img src="assets/crown-anvil.svg" alt="Dave's Anvil Crown-on-Anvil Heraldic Mark" width="48" height="48" class="brand-mark">
+          <div>
+            <p class="kicker">Dave's Anvil · Ponytail KF6 Pocket Guide</p>
+            <h1>Porch Solar Mount Build Plan &amp; Rattle Field Gate</h1>
+            <p class="subtitle">Zero spend · Zero printer dispatch · Zero structural plastic · 100% metal load path.</p>
+          </div>
+        </div>
+        <div class="header-badges">
+          <span class="pill pill-ok">[PASS] 5/5 Crates Proved</span>
+          <span class="pill pill-warn">[HOLD] Qualified Site Check Required</span>
+        </div>
+      </div>
+      <nav class="top-nav" aria-label="Suite pages">
+        <a class="nav-link" href="index.html">Overview &amp; Parity Matrix</a>
+        <a class="nav-link" href="porch-load-visualizer.html">Load Path Visualizer (r2 vs r3)</a>
+        <a class="nav-link nav-link-active" href="porch-mount-pocket-guide.html" aria-current="page">Pocket Build Plan &amp; Rattle Gate</a>
+      </nav>
+    </header>
+
+    <main id="main" class="stack-md">
+      <section class="notice-banner" aria-labelledby="guide-assumptions">
+        <h2 id="guide-assumptions">Worst-Case Load Assumptions &amp; Qualified Site Wind-Load Check</h2>
+        <p><strong>Site wind load still requires a qualified site check</strong> verifying local gust pressure, porch railing structural continuity, and deck/post anchorage before permanent outdoor mounting.</p>
+        <ul class="assumptions-list">
+          <li><strong>RS-M250B worst-case envelope (Nov 2026 datasheet):</strong> 1540 × 760 × 30 mm, 12.2 kg, 1.1704 m², 2400 Pa uplift (<strong>2,810 N</strong>), 5400 Pa snow (<strong>6,320 N</strong>), max <strong>1,765 N/frame</strong> tilt-strut downforce at 20°, 14 × (7.62 × 10.16 mm) slots, 802.6 mm inner / 1214.1 mm outer / 729.0 mm cross-width hole spans.</li>
+          <li><strong>Enforced Ponytail r3 rules:</strong> 0 N load on printed plastic, ≥ 2× uplift &amp; ≥ 2× Euler buckling safety factors, 1× 25 × 25 × 3.2 mm Al angle strut (37,000 N P<sub>cr</sub>), M6/M8 SS + ≥ 18–20 mm fender + galvanic isolating washers, positive 0° bolted stow tie, and only 1 flat 0.4 mm TPU bumper pad (zero ASA/ABS, zero Loctite near thermoplastics).</li>
+        </ul>
+      </section>
+
+      <div class="tab-bar" role="tablist" aria-label="Pocket guide sections">
+        <button id="tab-btn-plan" data-tab="plan" type="button" role="tab" aria-selected="true" aria-controls="panel-plan" class="tab-btn tab-btn-active">1. 4-Step Build Plan</button>
+        <button id="tab-btn-measure" data-tab="measure" type="button" role="tab" aria-selected="false" aria-controls="panel-measure" class="tab-btn">2. 2-Min Porch Check &amp; Rattle Gate</button>
+        <button id="tab-btn-court" data-tab="court" type="button" role="tab" aria-selected="false" aria-controls="panel-court" class="tab-btn">3. Fleet, Stock &amp; Hold Summary</button>
+        <button id="tab-btn-rattle" data-tab="rattle" type="button" role="tab" aria-selected="false" aria-controls="panel-rattle" class="tab-btn">4. Rattle 5-Crate Ecosystem</button>
+      </div>
+
+      <!-- TAB 1: 4-STEP PORCH MOUNT BUILD & ACTION PLAN -->
+      <section id="panel-plan" role="tabpanel" aria-labelledby="tab-btn-plan" class="tab-panel stack-md">
+        <div class="card stack-sm">
+          <div class="header-top">
+            <h2>Build Plan Progress (Saved Locally)</h2>
+            <span id="progress-label" class="pill pill-ok">0 / 4 done</span>
+          </div>
+          <progress id="plan-progress" class="plan-progress" max="4" value="0" aria-label="4-step porch build plan progress"></progress>
+        </div>
+
+        <div id="checklist" class="stack-sm"></div>
+      </section>
+
+      <!-- TAB 2: 2-MIN PORCH CHECK & LIVE RATTLE-PARITY FIELD GATE -->
+      <section id="panel-measure" role="tabpanel" aria-labelledby="tab-btn-measure" class="tab-panel is-hidden">
+        <div class="grid-2">
+          <div class="card stack-sm">
+            <h2>Step 2 Field Measurements (Exact Integer µm / N)</h2>
+            <p class="subtitle">Mirrors all 7 verified functions in <code class="mono">porch_mount_invariants.rt</code> and <code class="mono">anvil-tolstack</code>.</p>
+
+            <div class="field-grid">
+              <label class="field-label" for="in-rw">
+                <span>Rail width max (mm)</span>
+                <input id="in-rw" type="number" step="0.1" min="10" max="300" value="76.2" class="field-input field-input-mono">
+              </label>
+              <label class="field-label" for="in-rh">
+                <span>Rail height (mm)</span>
+                <input id="in-rh" type="number" step="0.1" min="10" max="300" value="36.5" class="field-input field-input-mono">
+              </label>
+              <label class="field-label" for="in-tpu">
+                <span>Flat TPU pad thickness (mm)</span>
+                <input id="in-tpu" type="number" step="0.1" min="0.5" max="15" value="3.0" class="field-input field-input-mono">
+              </label>
+              <label class="field-label" for="in-stirrup-inner">
+                <span>Metal stirrup inner span (mm)</span>
+                <input id="in-stirrup-inner" type="number" step="0.1" min="20" max="400" value="84.0" class="field-input field-input-mono">
+              </label>
+              <label class="field-label" for="in-span">
+                <span>Post spacing c-c (in)</span>
+                <input id="in-span" type="number" step="0.5" min="12" max="144" value="72" class="field-input field-input-mono">
+              </label>
+              <label class="field-label" for="in-frame-spacing">
+                <span>Frame center-to-center (mm)</span>
+                <input id="in-frame-spacing" type="number" step="0.1" min="200" max="1540" value="802.6" class="field-input field-input-mono">
+              </label>
+            </div>
+
+            <div class="field-grid">
+              <label class="field-label" for="in-rail-core">
+                <span>Rail core (magnet + tap)</span>
+                <select id="in-rail-core" class="field-select">
+                  <option value="HollowVinyl">Hollow vinyl / thin sleeve</option>
+                  <option value="SteelInsert">Solid magnetic steel insert</option>
+                  <option value="WoodRail">Solid timber rail</option>
+                </select>
+              </label>
+              <label class="field-label" for="in-post-core">
+                <span>Post core (lift cap check)</span>
+                <select id="in-post-core" class="field-select">
+                  <option value="TimberOrSteel">Solid 4x4 wood / steel core</option>
+                  <option value="Unknown">Unknown (not checked yet)</option>
+                  <option value="HollowPvc">Hollow PVC only</option>
+                </select>
+              </label>
+              <label class="field-label" for="in-arch">
+                <span>Load-path architecture</span>
+                <select id="in-arch" class="field-select">
+                  <option value="PostLedger">Option B: Post-to-Post Al Strut Ledger (Preferred)</option>
+                  <option value="MetalStirrup">Option A: Closed 3x38 mm 304 SS Stirrup + Tether</option>
+                  <option value="PlasticSaddle">Draft r2: Printed Plastic Saddle (Test FAIL)</option>
+                </select>
+              </label>
+              <label class="field-label" for="in-tilt">
+                <span>Tilt step angle (deg)</span>
+                <select id="in-tilt" class="field-select">
+                  <option value="0">0 deg (Stow)</option>
+                  <option value="20">20 deg (Winter/Low)</option>
+                  <option value="35" selected>35 deg (Nominal)</option>
+                  <option value="45">45 deg (Steep)</option>
+                </select>
+              </label>
+              <label class="field-label" for="in-bolt">
+                <span>Panel bolt size</span>
+                <select id="in-bolt" class="field-select">
+                  <option value="6000" selected>M6 (6.0 mm SS)</option>
+                  <option value="5000">M5 (5.0 mm — r2 Fail)</option>
+                  <option value="8000">M8 (8.0 mm — Needs 8+ mm Slot)</option>
+                </select>
+              </label>
+              <label class="field-label" for="in-washer">
+                <span>Fender washer OD (mm)</span>
+                <input id="in-washer" type="number" step="0.5" min="8" max="40" value="20.0" class="field-input field-input-mono">
+              </label>
+              <label class="field-label" for="in-pair">
+                <span>RS-M250B hole pair</span>
+                <select id="in-pair" class="field-select">
+                  <option value="inner" selected>Inner pair (802.6 mm)</option>
+                  <option value="outer">Outer pair (1214.1 mm)</option>
+                </select>
+              </label>
+              <label class="field-label" for="in-spools">
+                <span>Physical spool label check</span>
+                <input id="in-spools" type="text" value="TPU 95A verified (0.4 mm nozzle)" class="field-input">
+              </label>
+            </div>
+
+            <div class="field-grid">
+              <label class="checkbox-row" for="in-tether">
+                <input id="in-tether" type="checkbox" checked class="step-checkbox">
+                <span>Rated metal post tether installed</span>
+              </label>
+              <label class="checkbox-row" for="in-galvanic">
+                <input id="in-galvanic" type="checkbox" checked class="step-checkbox">
+                <span>Nylon/EPDM galvanic isolating washers</span>
+              </label>
+              <label class="checkbox-row" for="in-stow-lock">
+                <input id="in-stow-lock" type="checkbox" checked class="step-checkbox">
+                <span>Positive 0 deg bolted stow tie</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="card stack-sm">
+            <h2>Live 7-Check Rattle-Parity Gate</h2>
+            <div id="gate-results" class="stack-sm"></div>
+
+            <div class="stack-sm">
+              <div class="header-top">
+                <h3>Field Summary &amp; r3 Parameter Snippet</h3>
+                <button id="btn-copy" type="button" class="btn btn-primary">Copy Snippet</button>
+              </div>
+              <pre id="out-snippet" class="snippet-box"></pre>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: FLEET, STOCK & HOLD SUMMARY -->
+      <section id="panel-court" role="tabpanel" aria-labelledby="tab-btn-court" class="tab-panel is-hidden stack-md">
+        <div class="grid-2">
+          <article class="card stack-sm">
+            <div class="header-top">
+              <h3>Site Owner</h3>
+              <span class="pill pill-ok">[PASS] Decision Authority</span>
+            </div>
+            <p class="subtitle">Owns final BOM sign-off, 2-minute porch physical check, qualified site wind-load check, and all purchase/print authorizations.</p>
+          </article>
+          <article class="card stack-sm">
+            <div class="header-top">
+              <h3>Lead Steward</h3>
+              <span class="pill pill-ok">[PASS] Rule #1 Enforced</span>
+            </div>
+            <p class="subtitle">Issued Ponytail KF6 NO-GO on Draft r2 plastic saddles and enforces zero printed structural load paths and active holds.</p>
+          </article>
+          <article class="card stack-sm">
+            <div class="header-top">
+              <h3>CAD Modeler</h3>
+              <span class="pill pill-warn">[HOLD] Draft r2 CAD Baseline</span>
+            </div>
+            <p class="subtitle">Draft r2 CAD baseline remains under hold (r2 fixed pivot clash; pending r3 metal-first revision after field dimensions).</p>
+          </article>
+          <article class="card stack-sm">
+            <div class="header-top">
+              <h3>Toolchain Lead &amp; Print Sign-Off</h3>
+              <span class="pill pill-ok">[PASS] 5/5 Proved (0 Axioms)</span>
+            </div>
+            <p class="subtitle">All 5 Rattle crates pass local <code class="mono">warden surface</code> + Rust executable suites and offline <code class="mono">x86_64-linux</code> AnTT <code class="mono">bazel build</code> proofs with 0 axioms.</p>
+          </article>
+        </div>
+
+        <section class="card stack-sm" aria-labelledby="fleet-table-heading">
+          <h2 id="fleet-table-heading">Workshop Fleet, Stock &amp; Active Hold Posture</h2>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Asset / Role</th>
+                  <th>Posture &amp; Envelope</th>
+                  <th>Active Guardrail</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>Primary Printer (H2D -&gt; H2C)</strong></td>
+                  <td><code class="mono">330 × 320 × 325 mm</code> Vortek bed · <code class="mono">0.4 mm</code> HF nozzles</td>
+                  <td><span class="pill pill-warn">[HOLD] Zero dispatch</span> · <code class="mono">rattle-gcode-guard</code> blocks legacy <code class="mono">350 × 320</code> H2D slices and <code class="mono">RightT0</code> X &lt; 25 mm / <code class="mono">LeftT1</code> X &gt; 325 mm rack crashes.</td>
+                </tr>
+                <tr>
+                  <td><strong>Secondary Printer (X1C)</strong></td>
+                  <td><code class="mono">256 × 256 × 256 mm</code> single-extruder bed</td>
+                  <td><span class="pill pill-warn">[HOLD] Zero dispatch</span> · Do not run H2D/H2C multi-tool slices on X1C.</td>
+                </tr>
+                <tr>
+                  <td><strong>Draft r2 CAD Baseline</strong></td>
+                  <td>Porch Mount r2 reference (<code class="mono">NO-GO</code> for print/spend)</td>
+                  <td><span class="pill pill-warn">[HOLD] Unmodified</span> · Coupons 2–4 deleted; print only 1 flat <code class="mono">0.4 mm</code> TPU bumper pad when approved.</td>
+                </tr>
+                <tr>
+                  <td><strong>Material Rules</strong></td>
+                  <td>TPU 95A (non-structural bumper only)</td>
+                  <td><span class="pill pill-bad">[FAIL] Forbidden</span> · Zero ASA/ABS, zero Loctite/liquid threadlocker near thermoplastics.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </section>
+
+      <!-- TAB 4: RATTLE 5-CRATE ECOSYSTEM -->
+      <section id="panel-rattle" role="tabpanel" aria-labelledby="tab-btn-rattle" class="tab-panel is-hidden stack-md">
+        <div class="card stack-sm">
+          <div class="header-top">
+            <h2>Pure <code class="mono">#![total]</code> Rattle Suite (0 Axioms · 0 <code class="mono">proved = False</code>)</h2>
+            <span class="pill pill-ok">[PASS] 0 RED Warden Surface</span>
+          </div>
+          <p class="subtitle">Every crate declares <code class="mono">#![targets("x86_64-linux")]</code> and <code class="mono">#![total]</code> with machine-checked contracts mirrored 1:1 in executable Rust test suites.</p>
+        </div>
+
+        <div class="grid-2">
+          <article class="card stack-sm">
+            <h3>1. <code class="mono">anvil-tolstack</code></h3>
+            <p class="subtitle">Pure integer SI units (<code class="mono">Um</code>, <code class="mono">Newton</code>, <code class="mono">Millideg</code>), worst-case tolerance stackup, rational <code class="mono">safety_factor_pass</code>, and sound <code class="mono">1e4</code> interval trigonometry.</p>
+          </article>
+          <article class="card stack-sm">
+            <h3>2. <code class="mono">porch_mount_invariants</code></h3>
+            <p class="subtitle">Dogfoods <code class="mono">anvil-tolstack</code> to prove Rule #1 (<code class="mono">0 N</code> plastic), <code class="mono">37 kN</code> Al angle buckling margin, <code class="mono">RS-M250B</code> slot/washer bounds, and single <code class="mono">0.4 mm</code> TPU pad scope.</p>
+          </article>
+          <article class="card stack-sm">
+            <h3>3. <code class="mono">datumlock-rt</code></h3>
+            <p class="subtitle">Total <code class="mono">84 + 50*n</code> binary STL parser to <code class="mono">i64 µm</code>, iterative <code class="mono">O(E log E)</code> half-edge watertight manifold counter, and underflow-proof plane &amp; bore gates.</p>
+          </article>
+          <article class="card stack-sm">
+            <h3>4. <code class="mono">rattle-coldgate</code></h3>
+            <p class="subtitle">Constant-time <code class="mono">[u8; 32]</code> frozen-digest witness verifier (with duplicate &amp; flake rejection), monotonic approval tokens, and fail-closed MCP airlock.</p>
+          </article>
+          <article class="card stack-sm">
+            <h3>5. <code class="mono">rattle-gcode-guard</code></h3>
+            <p class="subtitle">Modal G-code stream validator and zero-dep STORED <code class="mono">.3mf</code> container checker preventing H2D-to-H2C Vortek rack collisions and filament thermal violations.</p>
+          </article>
+        </div>
+      </section>
+    </main>
+
+    <footer class="chronicle-footer">
+      <span>Dave's Anvil · Porch Mount Pocket Guide &amp; Rattle Gate</span>
+      <span>Contact: <a href="mailto:court@davesanvil.io">court@davesanvil.io</a></span>
+    </footer>
+  </div>
+  <script src="assets/pocket-guide.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,38 @@
+from Prim.Native.Nat use ℕ, ◌+◌, ◌-◌, ◌<◌, ◌≤◌
+from std.Bool use Bool, true, false
+from std.Path use ◌≡◌
+
+abbrev pub max_checks : ℕ
+max_checks = 16
+
+abbrev pub max_review_rounds : ℕ
+max_review_rounds = 3
+
+abbrev pub max_token_age_secs : ℕ
+max_token_age_secs = 3600
+
+abbrev pub TokenWindowValid : ℕ → ℕ → ℕ → Bool → Type 0
+TokenWindowValid issued_at_s expires_at_s now_s consumed =
+    consumed ≡ false
+    × issued_at_s < expires_at_s
+    × expires_at_s - issued_at_s ≤ max_token_age_secs
+    × issued_at_s ≤ now_s
+    × now_s ≤ expires_at_s
+    × now_s - issued_at_s ≤ max_token_age_secs
+
+abbrev pub RoundValid : ℕ → Type 0
+RoundValid round = 1 ≤ round × round ≤ max_review_rounds
+
+abbrev pub WitnessCountBounds : ℕ → ℕ → Type 0
+WitnessCountBounds required_count entry_count =
+    1 ≤ required_count × required_count ≤ max_checks × required_count ≤ entry_count
+
+abbrev pub ReadOnlyToolAllowed : Bool → Bool → Bool → Bool → Bool → Bool → Bool → Type 0
+ReadOnlyToolAllowed is_batch hard_deny allowlisted has_ro ro has_dest dest =
+    is_batch ≡ false
+    × hard_deny ≡ false
+    × allowlisted ≡ true
+    × has_ro ≡ true
+    × ro ≡ true
+    × has_dest ≡ true
+    × dest ≡ false

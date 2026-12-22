@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" role="img" aria-label="Dave's Anvil Crown-on-Anvil Heraldic Mark">
+  <title>Dave's Anvil Crown-on-Anvil Heraldic Mark</title>
+  <rect x="64" y="64" width="896" height="896" rx="192" fill="#F5EFE2" stroke="#0B1E46" stroke-width="28"/>
+  <path id="anvil" fill="#0B1E46" d="M224 548 H796 L732 632 H618 L664 780 H736 V832 H288 V780 H360 L406 632 H308 L208 590 Z"/>
+  <rect id="band" x="348" y="458" width="328" height="58" rx="14" fill="#DC9E01"/>
+  <path id="crown" fill="#DC9E01" d="M352 458 L320 278 L428 364 L512 228 L596 364 L704 278 L672 458 Z"/>
+  <path id="facet" fill="#FCCB42" d="M512 228 L596 364 L704 278 L672 458 H512 Z"/>
+</svg>

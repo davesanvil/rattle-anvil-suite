@@ -1,0 +1,12 @@
+[workspace]
+resolver = "2"
+members = [
+    "rust/anvil-tolstack",
+    "rust/porch_mount_invariants",
+    "rust/datumlock-rt",
+    "rust/rattle-gcode-guard",
+    "rust/rattle-coldgate",
+]
+
+[workspace.package]
+license = "Apache-2.0"

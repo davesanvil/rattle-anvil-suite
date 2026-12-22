@@ -1,0 +1,63 @@
+from Prim.Native.Nat use ℕ, ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌<◌, ◌≤◌
+from std.Bool use Bool, true
+from std.Logic use ◌⊎◌, ◌≢◌
+from std.Path use ◌≡◌
+
+abbrev pub max_dim_um : ℕ
+max_dim_um = 2000000
+
+abbrev pub max_force_n : ℕ
+max_force_n = 100000
+
+abbrev pub max_millideg : ℕ
+max_millideg = 360000
+
+abbrev pub trig_scale : ℕ
+trig_scale = 10000
+
+abbrev pub ceil_trig : ℕ → ℕ → ℕ
+ceil_trig dist_um scale_1e4 = (dist_um * scale_1e4 + 9999) / 10000
+
+abbrev pub floor_trig : ℕ → ℕ → ℕ
+floor_trig dist_um scale_1e4 = (dist_um * scale_1e4) / 10000
+
+abbrev pub ValidBand : ℕ → ℕ → ℕ → Type 0
+ValidBand nom_um minus_um plus_um =
+    minus_um ≤ nom_um × nom_um + plus_um ≤ max_dim_um
+
+abbrev pub ValidTrigBounds : ℕ → ℕ → ℕ → ℕ → Type 0
+ValidTrigBounds cos_lo cos_hi sin_lo sin_hi =
+    cos_lo ≤ cos_hi
+    × cos_hi ≤ trig_scale
+    × sin_lo ≤ sin_hi
+    × sin_hi ≤ trig_scale
+
+abbrev pub HasClearance : ℕ → ℕ → ℕ → Type 0
+HasClearance outer_min inner_max min_clear =
+    inner_max + min_clear ≤ outer_min
+
+abbrev pub Stack2xClear : ℕ → ℕ → ℕ → ℕ → ℕ → Type 0
+Stack2xClear rail_max layer_a_max layer_b_max min_clear outer_min =
+    rail_max + 2 * (layer_a_max + layer_b_max + min_clear) ≤ outer_min
+
+abbrev pub SafetyFactorPass : ℕ → ℕ → ℕ → ℕ → Type 0
+SafetyFactorPass load_n capacity_n sf_num sf_den =
+    0 < load_n × 0 < sf_num × load_n * sf_num ≤ capacity_n * sf_den
+
+abbrev pub TrigMatch : ℕ → ℕ → ℕ → ℕ → ℕ → Type 0
+TrigMatch angle_mdeg cos_lo cos_hi sin_lo sin_hi =
+    (angle_mdeg ≡ 0 × cos_lo ≡ 10000 × cos_hi ≡ 10000 × sin_lo ≡ 0 × sin_hi ≡ 0)
+    ⊎ (angle_mdeg ≡ 20000 × cos_lo ≡ 9396 × cos_hi ≡ 9397 × sin_lo ≡ 3420 × sin_hi ≡ 3421)
+    ⊎ (angle_mdeg ≡ 35000 × cos_lo ≡ 8191 × cos_hi ≡ 8192 × sin_lo ≡ 5735 × sin_hi ≡ 5736)
+    ⊎ (angle_mdeg ≡ 45000 × cos_lo ≡ 7071 × cos_hi ≡ 7072 × sin_lo ≡ 7071 × sin_hi ≡ 7072)
+    ⊎ (angle_mdeg ≡ 60000 × cos_lo ≡ 5000 × cos_hi ≡ 5000 × sin_lo ≡ 8660 × sin_hi ≡ 8661)
+    ⊎ (angle_mdeg ≡ 90000 × cos_lo ≡ 0 × cos_hi ≡ 0 × sin_lo ≡ 10000 × sin_hi ≡ 10000)
+
+abbrev pub UnsupportedAngle : ℕ → Type 0
+UnsupportedAngle angle_mdeg =
+    (angle_mdeg ≢ 0)
+    × (angle_mdeg ≢ 20000)
+    × (angle_mdeg ≢ 35000)
+    × (angle_mdeg ≢ 45000)
+    × (angle_mdeg ≢ 60000)
+    × (angle_mdeg ≢ 90000)

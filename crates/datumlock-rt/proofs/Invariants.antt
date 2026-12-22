@@ -1,0 +1,151 @@
+from RattleGenerated.Prelude use ThisTarget
+mod invariants ⦃this_target : ThisTarget⦄ where
+
+from Prim.Native.Nat use ℕ, ◌*◌, ◌+◌, ◌-◌, ◌≤◌
+from Rattle.datumlock_rt.crate.given use
+    audit_manifold-given,
+    collect_unique_vertices-given,
+    count_unique_sorted_points-given,
+    eval_cylinder_bore_zone-given,
+    eval_plane_zone-given,
+    parse_binary_stl_triangles-given,
+    parse_triangle_at-given,
+    sort_edges-given,
+    sort_points-given
+from native.List use length
+from std.Path use ◌≡◌
+
+abbrev pub parse_triangle_at {𝓁} : parse_triangle_at-given {𝓁, _}
+parse_triangle_at = record {
+  loop-n_idx = λ now. now.n_idx ≤ 3;
+  loop-n_idx-measure = λ now. 3 - now.n_idx;
+}
+
+abbrev pub parse_binary_stl_triangles {𝓁} : parse_binary_stl_triangles-given {𝓁, _}
+parse_binary_stl_triangles = record {
+  loop-idx = λ now. now.idx ≤ now.n × now.n ≤ length now.bytes.now;
+  loop-idx-measure = λ now. now.n - now.idx;
+}
+
+abbrev pub sort_points {𝓁} : sort_points-given {𝓁, _}
+sort_points = record {
+  init_scratch = λ now.
+      now.idx ≤ now.n
+      × length now.scratch ≡ now.idx
+      × length now.pts.old ≡ now.n;
+  init_scratch-measure = λ now. now.n - now.idx;
+  width = λ now.
+      1 ≤ now.width
+      × length now.pts.old ≡ now.n
+      × length now.scratch ≡ now.n;
+  width-measure = λ now. now.n - now.width;
+  left = λ now.
+      1 ≤ now.width
+      × now.left ≤ now.n
+      × length now.pts.old ≡ now.n
+      × length now.scratch ≡ now.n;
+  left-measure = λ now. now.n - now.left;
+  merge = λ now.
+      1 ≤ now.width
+      × now.left ≤ now.mid
+      × now.mid ≤ now.right
+      × now.right ≤ now.n
+      × now.i ≤ now.mid
+      × now.j ≤ now.right
+      × now.k ≤ now.right
+      × now.i + now.j ≡ now.k + now.mid
+      × length now.pts.old ≡ now.n
+      × length now.scratch ≡ now.n;
+  merge-measure = λ now. now.right - now.k;
+  copy = λ now.
+      1 ≤ now.width
+      × now.c ≤ now.n
+      × length now.pts.old ≡ now.n
+      × length now.scratch ≡ now.n;
+  copy-measure = λ now. now.n - now.c;
+}
+
+abbrev pub sort_edges {𝓁} : sort_edges-given {𝓁, _}
+sort_edges = record {
+  init_scratch = λ now.
+      now.idx ≤ now.n
+      × length now.scratch ≡ now.idx
+      × length now.edges.old ≡ now.n;
+  init_scratch-measure = λ now. now.n - now.idx;
+  width = λ now.
+      1 ≤ now.width
+      × length now.edges.old ≡ now.n
+      × length now.scratch ≡ now.n;
+  width-measure = λ now. now.n - now.width;
+  left = λ now.
+      1 ≤ now.width
+      × now.left ≤ now.n
+      × length now.edges.old ≡ now.n
+      × length now.scratch ≡ now.n;
+  left-measure = λ now. now.n - now.left;
+  merge = λ now.
+      1 ≤ now.width
+      × now.left ≤ now.mid
+      × now.mid ≤ now.right
+      × now.right ≤ now.n
+      × now.i ≤ now.mid
+      × now.j ≤ now.right
+      × now.k ≤ now.right
+      × now.i + now.j ≡ now.k + now.mid
+      × length now.edges.old ≡ now.n
+      × length now.scratch ≡ now.n;
+  merge-measure = λ now. now.right - now.k;
+  copy = λ now.
+      1 ≤ now.width
+      × now.c ≤ now.n
+      × length now.edges.old ≡ now.n
+      × length now.scratch ≡ now.n;
+  copy-measure = λ now. now.n - now.c;
+}
+
+abbrev pub count_unique_sorted_points {𝓁} : count_unique_sorted_points-given {𝓁, _}
+count_unique_sorted_points = record {
+  loop-idx = λ now. 1 ≤ now.idx × now.idx ≤ length now.pts.now × now.count ≤ now.idx;
+  loop-idx-measure = λ now. length now.pts - now.idx;
+}
+
+abbrev pub audit_manifold {𝓁} : audit_manifold-given {𝓁, _}
+audit_manifold = record {
+  tris = λ now.
+      now.idx ≤ now.tri_count
+      × now.tri_count ≡ length now.tris.now
+      × now.degenerate_triangles ≤ now.idx
+      × length now.edges ≤ 3 * now.idx;
+  tris-measure = λ now. now.tri_count - now.idx;
+  outer = λ now.
+      now.e_idx ≤ now.directed_edges
+      × length now.edges ≡ now.directed_edges
+      × now.open_edges + now.non_manifold_edges ≤ now.e_idx;
+  outer-measure = λ now. now.directed_edges - now.e_idx;
+  run = λ now.
+      now.run_start + 1 ≤ now.e_idx
+      × now.e_idx ≤ now.directed_edges
+      × length now.edges ≡ now.directed_edges
+      × now.c_fwd + now.c_rev ≤ now.e_idx;
+  run-measure = λ now. now.directed_edges - now.e_idx;
+}
+
+abbrev pub collect_unique_vertices {𝓁} : collect_unique_vertices-given {𝓁, _}
+collect_unique_vertices = record {
+  loop-idx = λ now. now.idx ≤ now.n × now.n ≡ length now.tris.now;
+  loop-idx-measure = λ now. now.n - now.idx;
+  loop-u_idx = λ now. now.u_idx ≤ length now.verts;
+  loop-u_idx-measure = λ now. length now.verts - now.u_idx;
+}
+
+abbrev pub eval_plane_zone {𝓁} : eval_plane_zone-given {𝓁, _}
+eval_plane_zone = record {
+  loop-idx = λ now. now.idx ≤ length now.unique × now.matched ≤ now.idx × now.worst_drift ≤ now.band;
+  loop-idx-measure = λ now. length now.unique - now.idx;
+}
+
+abbrev pub eval_cylinder_bore_zone {𝓁} : eval_cylinder_bore_zone-given {𝓁, _}
+eval_cylinder_bore_zone = record {
+  loop-idx = λ now. now.idx ≤ length now.unique × now.matched ≤ now.idx;
+  loop-idx-measure = λ now. length now.unique - now.idx;
+}

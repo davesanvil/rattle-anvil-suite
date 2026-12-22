@@ -1,0 +1,10 @@
+[package]
+name = "porch_mount_invariants"
+version = "0.1.0"
+edition = "2021"
+license.workspace = true
+publish = false
+description = "1:1 Rust verification mirror for crates/porch_mount_invariants"
+
+[dependencies]
+anvil-tolstack = { path = "../anvil-tolstack" }

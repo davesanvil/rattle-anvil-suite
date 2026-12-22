@@ -1,0 +1,69 @@
+from Prim.Native.Nat use ℕ, ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌<◌, ◌≤◌
+pub from Rattle.anvil_tolstack.specs use
+    SafetyFactorPass, Stack2xClear, ceil_trig, floor_trig, max_dim_um, max_force_n, trig_scale
+from Rattle.porch_mount_invariants.types use
+    ArchKind, HollowPvc, HollowVinyl, MetalStirrup, PlasticSaddle, PostCore, PostLedger, RailCore,
+    SteelInsert, TimberOrSteel, Unknown, WoodRail
+from std.Bool use Bool, cond, false, true
+from std.Path use ◌≡◌
+
+abbrev pub RailStackClear : ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → Type 0
+RailStackClear rail_max tape_max liner_max stirrup_inner_min liner_inner_min min_clear =
+    Stack2xClear rail_max tape_max liner_max min_clear stirrup_inner_min
+    × Stack2xClear rail_max tape_max 0 min_clear liner_inner_min
+
+abbrev pub MetalOnlyRetention : ℕ → ℕ → ℕ → ℕ → ℕ → Bool → Bool → Type 0
+MetalOnlyRetention uplift_n downforce_n metal_wll_n strut_pcr_n tether_wll_n metal_backup tether_no_plastic =
+    metal_backup ≡ true
+    × tether_no_plastic ≡ true
+    × SafetyFactorPass uplift_n metal_wll_n 2 1
+    × SafetyFactorPass uplift_n tether_wll_n 2 1
+    × SafetyFactorPass downforce_n strut_pcr_n 2 1
+
+abbrev pub TiltStepSafe : ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → Type 0
+TiltStepSafe piv_h arm_half_h tail_back base_top_z min_tail_clear a_tilt strut_len min_reach base_len edge_margin cos_hi sin_hi sin_lo =
+    let tail_drop = (tail_back * sin_hi + arm_half_h * cos_hi + 9999) / 10000 in
+    let ty_hi = ceil_trig a_tilt cos_hi in
+    let tz_hi = piv_h + ceil_trig a_tilt sin_hi in
+    let tz_lo = piv_h + floor_trig a_tilt sin_lo in
+    base_top_z + min_tail_clear + tail_drop ≤ piv_h
+    × tz_hi + min_reach ≤ strut_len
+    × ty_hi + edge_margin ≤ base_len
+    × (let rem_y = base_len - edge_margin - ty_hi in
+       strut_len * strut_len ≤ tz_lo * tz_lo + rem_y * rem_y)
+
+abbrev pub PanelSlotHardwareOk : ℕ → ℕ → ℕ → ℕ → ℕ → Bool → Type 0
+PanelSlotHardwareOk slot_width slot_len bolt_dia washer_od washer_thick galvanic_iso =
+    6000 ≤ bolt_dia
+    × bolt_dia ≤ slot_width
+    × 18000 ≤ washer_od
+    × slot_len + 4000 < washer_od
+    × 1500 ≤ washer_thick
+    × galvanic_iso ≡ true
+
+abbrev pub PanelMountLayoutOk : ℕ → ℕ → ℕ → Bool → ℕ → ℕ → ℕ → ℕ → Type 0
+PanelMountLayoutOk inner_span outer_span frame_spacing use_outer cross_width clevis_clear tilt_arm_len end_margin =
+    inner_span ≡ 802600
+    × outer_span ≡ 1214100
+    × cross_width ≡ 729000
+    × cond use_outer outer_span inner_span ≤ frame_spacing
+    × clevis_clear + cross_width + end_margin ≤ tilt_arm_len
+
+abbrev pub RailPostAnchorOk : ArchKind → RailCore → PostCore → Bool → Type 0
+RailPostAnchorOk PlasticSaddle _ _ _ = false ≡ true
+RailPostAnchorOk PostLedger _ TimberOrSteel _ = true ≡ true
+RailPostAnchorOk PostLedger _ HollowPvc _ = false ≡ true
+RailPostAnchorOk PostLedger _ Unknown _ = false ≡ true
+RailPostAnchorOk MetalStirrup HollowVinyl TimberOrSteel has_tether = has_tether ≡ true
+RailPostAnchorOk MetalStirrup HollowVinyl HollowPvc _ = false ≡ true
+RailPostAnchorOk MetalStirrup HollowVinyl Unknown _ = false ≡ true
+RailPostAnchorOk MetalStirrup SteelInsert _ has_tether = has_tether ≡ true
+RailPostAnchorOk MetalStirrup WoodRail _ has_tether = has_tether ≡ true
+
+abbrev pub R3MetalFirstOk : ℕ → ℕ → Bool → ℕ → ℕ → ℕ → Type 0
+R3MetalFirstOk strut_pcr_n max_downforce_n has_stow_lock plastic_parts tpu_pads nozzle_um =
+    SafetyFactorPass max_downforce_n strut_pcr_n 2 1
+    × has_stow_lock ≡ true
+    × plastic_parts ≡ 0
+    × tpu_pads ≡ 1
+    × nozzle_um ≡ 400

@@ -1,0 +1,183 @@
+-- Formal specification predicates for H2C/H2D/X1C build-envelope, thermal, G-code, and STORED .3mf guards.
+
+from Prim.Native.Nat use ℕ, ◌*◌, ◌+◌, ◌-◌, ◌<◌, ◌≤◌
+from Rattle.rattle_gcode_guard.types use
+    BedTempOutOfRange,
+    CorruptZip,
+    ExtruderSlot,
+    FilamentClass,
+    ForbiddenAsaAbs,
+    ForbiddenMaterial,
+    H2C_04,
+    H2C_06,
+    H2D_04,
+    H2D_06,
+    LeftT1,
+    MissingGcode,
+    MissingMetadata,
+    NozzleTempOutOfRange,
+    NozzleTooSmall,
+    PcFr,
+    PetGf15,
+    Petg,
+    Pla,
+    PrinterProfile,
+    ProfileMismatch,
+    RightT0,
+    StreamViolation,
+    Tpu95A,
+    Unknown,
+    UnsupportedCompression,
+    X1C_02,
+    X1C_04
+from RattleIntegers.Integer use pos, ℤ, ◌≤ℤ◌
+from std.Bool use Bool, false, true
+from std.Path use ◌≡◌
+
+abbrev pub h2c_bed_x_um : ℤ
+h2c_bed_x_um = pos 330000
+
+abbrev pub h2c_bed_y_um : ℤ
+h2c_bed_y_um = pos 320000
+
+abbrev pub h2c_bed_z_um : ℤ
+h2c_bed_z_um = pos 325000
+
+abbrev pub h2d_bed_x_um : ℤ
+h2d_bed_x_um = pos 350000
+
+abbrev pub x1c_bed_x_um : ℤ
+x1c_bed_x_um = pos 256000
+
+abbrev pub right_t0_x_min_um : ℤ
+right_t0_x_min_um = pos 25000
+
+abbrev pub left_t1_x_max_um : ℤ
+left_t1_x_max_um = pos 325000
+
+abbrev pub ValidProfileMatch : Bool → Bool → Bool → Type 0
+ValidProfileMatch active_is_h2c target_is_h2c matched =
+    matched ≡ true → (active_is_h2c ≡ true → target_is_h2c ≡ true)
+
+abbrev pub SafeMoveUm : ℤ → ℤ → ℤ → ℤ → ℤ → ℤ → ℤ → Bool → Type 0
+SafeMoveUm x_min x_max y_max z_max x y z ok =
+    (ok ≡ true → (x_min ≤ℤ x × x ≤ℤ x_max × pos 0 ≤ℤ y × y ≤ℤ y_max × pos 0 ≤ℤ z × z ≤ℤ z_max))
+    × ((x_min ≤ℤ x × x ≤ℤ x_max × pos 0 ≤ℤ y × y ≤ℤ y_max × pos 0 ≤ℤ z × z ≤ℤ z_max) → ok ≡ true)
+
+abbrev pub SafeThermalEnvelope : Bool → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → Bool → Type 0
+SafeThermalEnvelope is_forbidden nozzle_um min_nozzle_um noz_c min_noz_c max_noz_c bed_c max_bed_c ok =
+    ok ≡ true → (
+        is_forbidden ≡ false
+        × min_nozzle_um ≤ nozzle_um
+        × min_noz_c ≤ noz_c
+        × noz_c ≤ max_noz_c
+        × bed_c ≤ max_bed_c
+    )
+
+abbrev pub ValidStoredZipHeader : ℕ → ℕ → ℕ → Type 0
+ValidStoredZipHeader method comp_size uncomp_size =
+    method ≡ 0 × comp_size ≡ uncomp_size
+
+abbrev pub slot_x_min : PrinterProfile → ExtruderSlot → ℤ
+slot_x_min H2C_04 RightT0 = right_t0_x_min_um
+slot_x_min H2C_04 LeftT1 = pos 0
+slot_x_min H2C_04 Unknown = right_t0_x_min_um
+slot_x_min H2C_06 RightT0 = right_t0_x_min_um
+slot_x_min H2C_06 LeftT1 = pos 0
+slot_x_min H2C_06 Unknown = right_t0_x_min_um
+slot_x_min H2D_04 RightT0 = right_t0_x_min_um
+slot_x_min H2D_04 LeftT1 = pos 0
+slot_x_min H2D_04 Unknown = right_t0_x_min_um
+slot_x_min H2D_06 RightT0 = right_t0_x_min_um
+slot_x_min H2D_06 LeftT1 = pos 0
+slot_x_min H2D_06 Unknown = right_t0_x_min_um
+slot_x_min X1C_02 LeftT1 = pos 1
+slot_x_min X1C_02 _ = pos 0
+slot_x_min X1C_04 LeftT1 = pos 1
+slot_x_min X1C_04 _ = pos 0
+
+abbrev pub slot_x_max : PrinterProfile → ExtruderSlot → ℤ
+slot_x_max H2C_04 RightT0 = h2c_bed_x_um
+slot_x_max H2C_04 LeftT1 = left_t1_x_max_um
+slot_x_max H2C_04 Unknown = left_t1_x_max_um
+slot_x_max H2C_06 RightT0 = h2c_bed_x_um
+slot_x_max H2C_06 LeftT1 = left_t1_x_max_um
+slot_x_max H2C_06 Unknown = left_t1_x_max_um
+slot_x_max H2D_04 RightT0 = h2d_bed_x_um
+slot_x_max H2D_04 LeftT1 = left_t1_x_max_um
+slot_x_max H2D_04 Unknown = left_t1_x_max_um
+slot_x_max H2D_06 RightT0 = h2d_bed_x_um
+slot_x_max H2D_06 LeftT1 = left_t1_x_max_um
+slot_x_max H2D_06 Unknown = left_t1_x_max_um
+slot_x_max X1C_02 LeftT1 = pos 0
+slot_x_max X1C_02 _ = x1c_bed_x_um
+slot_x_max X1C_04 LeftT1 = pos 0
+slot_x_max X1C_04 _ = x1c_bed_x_um
+
+abbrev pub bed_y_limit : PrinterProfile → ℤ
+bed_y_limit X1C_02 = x1c_bed_x_um
+bed_y_limit X1C_04 = x1c_bed_x_um
+bed_y_limit _ = h2c_bed_y_um
+
+abbrev pub bed_z_limit : PrinterProfile → ℤ
+bed_z_limit X1C_02 = x1c_bed_x_um
+bed_z_limit X1C_04 = x1c_bed_x_um
+bed_z_limit _ = h2c_bed_z_um
+
+abbrev pub MoveSpecOk : PrinterProfile → ExtruderSlot → ℤ → ℤ → ℤ → Bool → Type 0
+MoveSpecOk profile slot x y z ok =
+    SafeMoveUm (slot_x_min profile slot) (slot_x_max profile slot) (bed_y_limit profile) (bed_z_limit profile) x y z ok
+
+abbrev pub is_forbidden_mat : FilamentClass → Bool
+is_forbidden_mat ForbiddenAsaAbs = true
+is_forbidden_mat _ = false
+
+abbrev pub min_nozzle_um : FilamentClass → Bool → ℕ
+min_nozzle_um Pla _ = 200
+min_nozzle_um Petg _ = 200
+min_nozzle_um Tpu95A _ = 400
+min_nozzle_um PcFr _ = 200
+min_nozzle_um PetGf15 true = 400
+min_nozzle_um PetGf15 false = 600
+min_nozzle_um ForbiddenAsaAbs _ = 999999
+
+abbrev pub min_noz_c : FilamentClass → ℕ
+min_noz_c Pla = 190
+min_noz_c Petg = 220
+min_noz_c Tpu95A = 210
+min_noz_c PcFr = 260
+min_noz_c PetGf15 = 270
+min_noz_c ForbiddenAsaAbs = 0
+
+abbrev pub max_noz_c : FilamentClass → ℕ
+max_noz_c Pla = 240
+max_noz_c Petg = 270
+max_noz_c Tpu95A = 250
+max_noz_c PcFr = 300
+max_noz_c PetGf15 = 310
+max_noz_c ForbiddenAsaAbs = 0
+
+abbrev pub min_bed_c : FilamentClass → ℕ
+min_bed_c Pla = 0
+min_bed_c Petg = 60
+min_bed_c Tpu95A = 0
+min_bed_c PcFr = 90
+min_bed_c PetGf15 = 80
+min_bed_c ForbiddenAsaAbs = 0
+
+abbrev pub max_bed_c : FilamentClass → ℕ
+max_bed_c Pla = 70
+max_bed_c Petg = 90
+max_bed_c Tpu95A = 60
+max_bed_c PcFr = 115
+max_bed_c PetGf15 = 110
+max_bed_c ForbiddenAsaAbs = 0
+
+abbrev pub ThermalSpecOk : FilamentClass → ℕ → ℕ → ℕ → Bool → Bool → Type 0
+ThermalSpecOk f noz_um noz_c bed_c allow04 ok =
+    SafeThermalEnvelope (is_forbidden_mat f) noz_um (min_nozzle_um f allow04) noz_c (min_noz_c f) (max_noz_c f) bed_c (max_bed_c f) ok
+    × (ok ≡ true → min_bed_c f ≤ bed_c)
+
+abbrev pub ThreeMfSpecOk : ℕ → Bool → Type 0
+ThreeMfSpecOk byte_len ok =
+    ok ≡ true → (22 ≤ byte_len × ValidStoredZipHeader 0 byte_len byte_len)

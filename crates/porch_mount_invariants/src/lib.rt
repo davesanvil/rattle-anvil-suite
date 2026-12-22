@@ -1,0 +1,365 @@
+#![targets("x86_64-linux")]
+#![total]
+
+//! Formally verified physical safety & geometry invariants for the Porch Solar Mount (r3+),
+//! backed by `anvil_tolstack` verified integer SI primitives.
+
+use anvil_tolstack::{
+    ceil_trig_um, floor_trig_um, safety_factor_pass, worst_case_stack_2x,
+};
+
+pub const MAX_DIM_UM: u64 = 2_000_000;
+pub const MAX_FORCE_N: u64 = 100_000;
+pub const TRIG_SCALE: u64 = 10_000;
+
+pub const RS_M250B_LEN_UM: u64 = 1_540_000;
+pub const RS_M250B_WIDTH_UM: u64 = 760_000;
+pub const RS_M250B_THICK_UM: u64 = 30_000;
+pub const RS_M250B_UPLIFT_N: u64 = 2_810;
+pub const RS_M250B_SNOW_N: u64 = 6_320;
+pub const RS_M250B_INNER_SPAN_UM: u64 = 802_600;
+pub const RS_M250B_OUTER_SPAN_UM: u64 = 1_214_100;
+pub const RS_M250B_CROSS_WIDTH_UM: u64 = 729_000;
+pub const RS_M250B_SLOT_WIDTH_UM: u64 = 7_620;
+pub const RS_M250B_SLOT_LEN_UM: u64 = 10_160;
+pub const AL_ANGLE_25X25X3P2_PCR_N: u64 = 37_000;
+pub const FLAT_BAR_3X25_PAIR_PCR_N: u64 = 662;
+
+/// Primary rail/post load-transfer architecture.
+#[derive(Clone, Copy)]
+pub enum ArchKind {
+    PostLedger,
+    MetalStirrup,
+    PlasticSaddle,
+}
+
+/// Internal core material of the porch top rail.
+#[derive(Clone, Copy)]
+pub enum RailCore {
+    HollowVinyl,
+    SteelInsert,
+    WoodRail,
+}
+
+/// Internal structural core of the porch posts.
+#[derive(Clone, Copy)]
+pub enum PostCore {
+    TimberOrSteel,
+    HollowPvc,
+    Unknown,
+}
+
+/// Worst-case tolerance-stack non-interference for metal stirrup and flat-printed TPU bumper pad.
+#[total]
+#[never_panics]
+pub fn check_rail_pad_stack(
+    rail_max_um: u64,
+    tape_max_um: u64,
+    liner_max_um: u64,
+    stirrup_inner_min_um: u64,
+    liner_inner_min_um: u64,
+    min_rail_clear_um: u64,
+) -> bool
+    requires bounds {
+        rail_max_um ≤ specs.max_dim_um
+        × tape_max_um ≤ specs.max_dim_um
+        × liner_max_um ≤ specs.max_dim_um
+        × stirrup_inner_min_um ≤ specs.max_dim_um
+        × liner_inner_min_um ≤ specs.max_dim_um
+        × min_rail_clear_um ≤ specs.max_dim_um
+    }
+    ensures non_interference {
+        result ≡ true →
+            specs.RailStackClear
+                rail_max_um tape_max_um liner_max_um
+                stirrup_inner_min_um liner_inner_min_um min_rail_clear_um
+    }
+    ensures complete {
+        specs.RailStackClear
+            rail_max_um tape_max_um liner_max_um
+            stirrup_inner_min_um liner_inner_min_um min_rail_clear_um
+        → result ≡ true
+    }
+{
+    worst_case_stack_2x(
+        rail_max_um,
+        tape_max_um,
+        liner_max_um,
+        min_rail_clear_um,
+        stirrup_inner_min_um,
+    ) && worst_case_stack_2x(
+        rail_max_um,
+        tape_max_um,
+        0,
+        min_rail_clear_um,
+        liner_inner_min_um,
+    )
+}
+
+/// 100% metal load path (`plastic_load_n == 0`), independent metal tether,
+/// and >= 2x Euler strut-buckling & uplift safety factors via `anvil_tolstack::safety_factor_pass`.
+#[total]
+#[never_panics]
+pub fn check_load_retention(
+    design_uplift_n: u64,
+    strut_downforce_n: u64,
+    metal_path_wll_n: u64,
+    strut_euler_pcr_n: u64,
+    tether_wll_n: u64,
+    plastic_load_n: u64,
+    metal_retains_without_plastic: bool,
+    tether_bypasses_plastic: bool,
+) -> bool
+    requires bounds {
+        design_uplift_n ≤ specs.max_force_n
+        × strut_downforce_n ≤ specs.max_force_n
+        × metal_path_wll_n ≤ specs.max_force_n
+        × strut_euler_pcr_n ≤ specs.max_force_n
+        × tether_wll_n ≤ specs.max_force_n
+        × plastic_load_n ≤ specs.max_force_n
+    }
+    ensures metal_only_rule1 {
+        result ≡ true → plastic_load_n ≡ 0 × metal_retains_without_plastic ≡ true
+    }
+    ensures uplift_and_buckling_2x {
+        result ≡ true →
+            specs.MetalOnlyRetention
+                design_uplift_n strut_downforce_n metal_path_wll_n
+                strut_euler_pcr_n tether_wll_n
+                metal_retains_without_plastic tether_bypasses_plastic
+    }
+    ensures complete {
+        plastic_load_n ≡ 0
+        × specs.MetalOnlyRetention
+            design_uplift_n strut_downforce_n metal_path_wll_n
+            strut_euler_pcr_n tether_wll_n
+            metal_retains_without_plastic tether_bypasses_plastic
+        → result ≡ true
+    }
+{
+    plastic_load_n == 0
+        && metal_retains_without_plastic
+        && tether_bypasses_plastic
+        && safety_factor_pass(design_uplift_n, metal_path_wll_n, 2, 1)
+        && safety_factor_pass(design_uplift_n, tether_wll_n, 2, 1)
+        && safety_factor_pass(strut_downforce_n, strut_euler_pcr_n, 2, 1)
+}
+
+/// Discrete tilt-strut geometry check (`0 / 20 / 35 / 45 deg`) in exact integer micrometers.
+#[total]
+#[never_panics]
+pub fn check_tilt_step(
+    piv_h_um: u64,
+    arm_half_h_um: u64,
+    tail_back_um: u64,
+    base_top_z_um: u64,
+    min_tail_clear_um: u64,
+    a_tilt_um: u64,
+    strut_len_um: u64,
+    min_reach_margin_um: u64,
+    base_arm_len_um: u64,
+    edge_margin_um: u64,
+    cos_hi_1e4: u64,
+    sin_hi_1e4: u64,
+    sin_lo_1e4: u64,
+) -> bool
+    requires bounds {
+        piv_h_um ≤ specs.max_dim_um
+        × arm_half_h_um ≤ specs.max_dim_um
+        × tail_back_um ≤ specs.max_dim_um
+        × base_top_z_um ≤ specs.max_dim_um
+        × min_tail_clear_um ≤ specs.max_dim_um
+        × a_tilt_um ≤ specs.max_dim_um
+        × strut_len_um ≤ specs.max_dim_um
+        × min_reach_margin_um ≤ specs.max_dim_um
+        × base_arm_len_um ≤ specs.max_dim_um
+        × edge_margin_um ≤ specs.max_dim_um
+        × cos_hi_1e4 ≤ specs.trig_scale
+        × sin_hi_1e4 ≤ specs.trig_scale
+        × sin_lo_1e4 ≤ specs.trig_scale
+    }
+    ensures tilt_safe {
+        result ≡ true →
+            specs.TiltStepSafe
+                piv_h_um arm_half_h_um tail_back_um base_top_z_um min_tail_clear_um
+                a_tilt_um strut_len_um min_reach_margin_um base_arm_len_um edge_margin_um
+                cos_hi_1e4 sin_hi_1e4 sin_lo_1e4
+    }
+    ensures complete {
+        specs.TiltStepSafe
+            piv_h_um arm_half_h_um tail_back_um base_top_z_um min_tail_clear_um
+            a_tilt_um strut_len_um min_reach_margin_um base_arm_len_um edge_margin_um
+            cos_hi_1e4 sin_hi_1e4 sin_lo_1e4
+        → result ≡ true
+    }
+{
+    let tail_drop_um = (tail_back_um * sin_hi_1e4 + arm_half_h_um * cos_hi_1e4 + 9_999) / 10_000;
+    if base_top_z_um + min_tail_clear_um + tail_drop_um > piv_h_um {
+        return false;
+    }
+    let ty_hi_um = ceil_trig_um(a_tilt_um, cos_hi_1e4);
+    let tz_hi_um = piv_h_um + ceil_trig_um(a_tilt_um, sin_hi_1e4);
+    let tz_lo_um = piv_h_um + floor_trig_um(a_tilt_um, sin_lo_1e4);
+    if tz_hi_um + min_reach_margin_um > strut_len_um {
+        return false;
+    }
+    if ty_hi_um + edge_margin_um > base_arm_len_um {
+        return false;
+    }
+    let rem_y_um = base_arm_len_um - edge_margin_um - ty_hi_um;
+    strut_len_um * strut_len_um <= tz_lo_um * tz_lo_um + rem_y_um * rem_y_um
+}
+
+/// Panel slot & stainless fastener pull-through / galvanic-isolation check.
+#[total]
+#[never_panics]
+pub fn check_panel_slot_hardware(
+    slot_width_um: u64,
+    slot_len_um: u64,
+    bolt_dia_um: u64,
+    washer_od_um: u64,
+    washer_thick_um: u64,
+    has_galvanic_isolation: bool,
+) -> bool
+    requires bounds {
+        slot_width_um ≤ specs.max_dim_um
+        × slot_len_um ≤ specs.max_dim_um
+        × bolt_dia_um ≤ specs.max_dim_um
+        × washer_od_um ≤ specs.max_dim_um
+        × washer_thick_um ≤ specs.max_dim_um
+    }
+    ensures hardware_safe {
+        result ≡ true →
+            specs.PanelSlotHardwareOk
+                slot_width_um slot_len_um bolt_dia_um washer_od_um washer_thick_um has_galvanic_isolation
+    }
+    ensures complete {
+        specs.PanelSlotHardwareOk
+            slot_width_um slot_len_um bolt_dia_um washer_od_um washer_thick_um has_galvanic_isolation
+        → result ≡ true
+    }
+{
+    bolt_dia_um >= 6_000
+        && bolt_dia_um <= slot_width_um
+        && washer_od_um >= 18_000
+        && washer_od_um > slot_len_um + 4_000
+        && washer_thick_um >= 1_500
+        && has_galvanic_isolation
+}
+
+/// Verifies `RS-M250B` inner (`802.6 mm`), outer (`1214.1 mm`), and cross-width (`729.0 mm`) layout.
+#[total]
+#[never_panics]
+pub fn check_panel_mount_layout(
+    inner_span_um: u64,
+    outer_span_um: u64,
+    frame_spacing_um: u64,
+    use_outer_pair: bool,
+    cross_width_um: u64,
+    clevis_clear_um: u64,
+    tilt_arm_len_um: u64,
+    end_margin_um: u64,
+) -> bool
+    requires bounds {
+        inner_span_um ≤ specs.max_dim_um
+        × outer_span_um ≤ specs.max_dim_um
+        × frame_spacing_um ≤ specs.max_dim_um
+        × cross_width_um ≤ specs.max_dim_um
+        × clevis_clear_um ≤ specs.max_dim_um
+        × tilt_arm_len_um ≤ specs.max_dim_um
+        × end_margin_um ≤ specs.max_dim_um
+    }
+    ensures layout_safe {
+        result ≡ true →
+            specs.PanelMountLayoutOk
+                inner_span_um outer_span_um frame_spacing_um use_outer_pair
+                cross_width_um clevis_clear_um tilt_arm_len_um end_margin_um
+    }
+    ensures complete {
+        specs.PanelMountLayoutOk
+            inner_span_um outer_span_um frame_spacing_um use_outer_pair
+            cross_width_um clevis_clear_um tilt_arm_len_um end_margin_um
+        → result ≡ true
+    }
+{
+    let required_span_um = if use_outer_pair {
+        outer_span_um
+    } else {
+        inner_span_um
+    };
+    inner_span_um == RS_M250B_INNER_SPAN_UM
+        && outer_span_um == RS_M250B_OUTER_SPAN_UM
+        && cross_width_um == RS_M250B_CROSS_WIDTH_UM
+        && frame_spacing_um >= required_span_um
+        && clevis_clear_um + cross_width_um + end_margin_um <= tilt_arm_len_um
+}
+
+/// Rejects plastic saddles and unanchored hollow vinyl top rails without structural post anchoring.
+#[total]
+#[never_panics]
+pub fn check_rail_post_anchor(
+    arch: ArchKind,
+    rail_core: RailCore,
+    post_core: PostCore,
+    has_metal_tether_to_post: bool,
+) -> bool
+    ensures anchor_safe {
+        result ≡ true →
+            specs.RailPostAnchorOk arch rail_core post_core has_metal_tether_to_post
+    }
+    ensures complete {
+        specs.RailPostAnchorOk arch rail_core post_core has_metal_tether_to_post
+        → result ≡ true
+    }
+{
+    match arch {
+        ArchKind::PlasticSaddle => false,
+        ArchKind::PostLedger => match post_core {
+            PostCore::TimberOrSteel => true,
+            PostCore::HollowPvc | PostCore::Unknown => false,
+        },
+        ArchKind::MetalStirrup => match rail_core {
+            RailCore::HollowVinyl => match post_core {
+                PostCore::TimberOrSteel => has_metal_tether_to_post,
+                PostCore::HollowPvc | PostCore::Unknown => false,
+            },
+            RailCore::SteelInsert | RailCore::WoodRail => has_metal_tether_to_post,
+        },
+    }
+}
+
+/// Enforces Ponytail r3 metal-first release configuration (`2x` buckling, `0 deg` stow tie,
+/// `0` plastic load parts, `1` flat `0.4 mm` H2C-compatible TPU bumper pad).
+#[total]
+#[never_panics]
+pub fn check_r3_metal_first_config(
+    strut_pcr_n: u64,
+    max_downforce_n: u64,
+    has_stow_lock_0deg: bool,
+    plastic_load_parts: u64,
+    tpu_bumper_pads: u64,
+    nozzle_um: u64,
+) -> bool
+    requires bounds {
+        strut_pcr_n ≤ specs.max_force_n
+        × max_downforce_n ≤ specs.max_force_n
+    }
+    ensures r3_safe {
+        result ≡ true →
+            specs.R3MetalFirstOk
+                strut_pcr_n max_downforce_n has_stow_lock_0deg
+                plastic_load_parts tpu_bumper_pads nozzle_um
+    }
+    ensures complete {
+        specs.R3MetalFirstOk
+            strut_pcr_n max_downforce_n has_stow_lock_0deg
+            plastic_load_parts tpu_bumper_pads nozzle_um
+        → result ≡ true
+    }
+{
+    safety_factor_pass(max_downforce_n, strut_pcr_n, 2, 1)
+        && has_stow_lock_0deg
+        && plastic_load_parts == 0
+        && tpu_bumper_pads == 1
+        && nozzle_um == 400
+}

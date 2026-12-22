@@ -1,0 +1,82 @@
+/* Kingdom Brand Chronicle Tokens — Cotton-Rag Parchment Light Default (WCAG AA+) */
+:root,
+[data-theme="parchment"] {
+  color-scheme: light;
+
+  /* Surfaces */
+  --kb-bg-canvas: #F5EFDF;
+  --kb-bg-surface: #FFFAF0;
+  --kb-bg-elevated: #FFFFFF;
+  --kb-bg-well: #E9DFC8;
+  --kb-bg-night: #081633;
+
+  /* Ink & Text */
+  --kb-text-primary: #0B1E46;
+  --kb-text-secondary: #36435F;
+  --kb-text-muted: #4B556B;
+  --kb-text-inverse: #F5EFDF;
+  --kb-text-accent: #734B00;
+
+  /* Brand & Jewel Accents */
+  --kb-brand-navy: #0B1E46;
+  --kb-brand-gold: #DC9E01;
+  --kb-brand-gold-hi: #FCCB42;
+  --kb-brand-cream: #F5EFE2;
+  --kb-queen-primary: #1D5E57;
+  --kb-queen-accent: #6E2B74;
+  --kb-queen-surface: #E6F0EC;
+
+  /* Semantic Status (always paired with text/shape badges) */
+  --kb-status-ok: #13683B;
+  --kb-status-ok-bg: #E7F4EC;
+  --kb-status-warn: #9C3B04;
+  --kb-status-warn-bg: #FBF0E4;
+  --kb-status-bad: #A61B2E;
+  --kb-status-bad-bg: #FCEBED;
+  --kb-status-info: #0E5A8A;
+  --kb-status-info-bg: #E8F3FA;
+  --kb-status-review: #5B2178;
+  --kb-status-unknown: #545C6E;
+  --kb-status-unknown-bg: #ECEAE3;
+
+  /* Borders & Focus */
+  --kb-border-subtle: #CFC4AD;
+  --kb-border-strong: #0B1E46;
+  --kb-focus-ring: #0B1E46;
+
+  /* Geometry & Elevation */
+  --kb-line-width: 3px;
+  --kb-radius-sm: 6px;
+  --kb-radius-md: 10px;
+  --kb-radius-lg: 20px;
+  --kb-radius-pill: 999px;
+  --kb-target-min: 44px;
+  --kb-shadow-drop: 4px 4px 0 var(--kb-border-strong);
+  --kb-shadow-raised: 0 8px 24px rgba(11, 30, 70, 0.14);
+
+  /* System-Safe Typography (zero external CDN requests) */
+  --kb-font-display: "Besley", Georgia, "Times New Roman", serif;
+  --kb-font-sans: "Atkinson Next", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  --kb-font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, "Liberation Mono", monospace;
+
+  /* Spacing */
+  --kb-space-1: 0.25rem;
+  --kb-space-2: 0.5rem;
+  --kb-space-3: 0.75rem;
+  --kb-space-4: 1rem;
+  --kb-space-6: 1.5rem;
+  --kb-space-8: 2rem;
+
+  /* Motion */
+  --kb-dur-fast: 120ms;
+  --kb-dur-ui: 180ms;
+  --kb-ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root,
+  [data-theme="parchment"] {
+    --kb-dur-fast: 0ms;
+    --kb-dur-ui: 0ms;
+  }
+}

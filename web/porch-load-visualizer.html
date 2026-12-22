@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="parchment">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none';">
+  <title>Porch Solar Mount Load Path Visualizer (r2 vs r3) — Dave's Anvil</title>
+  <link rel="icon" type="image/svg+xml" href="assets/crown-anvil.svg">
+  <link rel="stylesheet" href="assets/tokens.css">
+  <link rel="stylesheet" href="assets/suite.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to main content</a>
+  <div class="page-shell">
+    <header class="chronicle-header">
+      <div class="header-top">
+        <div class="brand-lockup">
+          <img src="assets/crown-anvil.svg" alt="Dave's Anvil Crown-on-Anvil Heraldic Mark" width="48" height="48" class="brand-mark">
+          <div>
+            <p class="kicker">Dave's Anvil · Ponytail KF6 Engineering Visualizer</p>
+            <h1>Porch Solar Mount Load Path Visualizer</h1>
+            <p class="subtitle">Side-section structural comparison: rejected Draft r2 plastic path vs Ponytail r3 100% metal path for <code class="mono">RS-M250B</code>.</p>
+          </div>
+        </div>
+        <div class="header-badges">
+          <span class="pill pill-ok">[PASS] 2.81 kN Uplift · 6.32 kN Snow</span>
+          <span class="pill pill-ok">[PASS] 37 kN Al Angle Strut</span>
+        </div>
+      </div>
+      <nav class="top-nav" aria-label="Suite pages">
+        <a class="nav-link" href="index.html">Overview &amp; Parity Matrix</a>
+        <a class="nav-link nav-link-active" href="porch-load-visualizer.html" aria-current="page">Load Path Visualizer (r2 vs r3)</a>
+        <a class="nav-link" href="porch-mount-pocket-guide.html">Pocket Build Plan &amp; Rattle Gate</a>
+      </nav>
+    </header>
+
+    <main id="main" class="stack-md">
+      <section class="card stack-sm" aria-label="Interactive load path controls and schematic">
+        <div class="btn-row">
+          <div class="btn-group" role="group" aria-label="Architecture mode">
+            <button id="btn-r2" type="button" class="btn" aria-pressed="false">Draft r2 (NO-GO Plastic Path)</button>
+            <button id="btn-r3" type="button" class="btn btn-ok" aria-pressed="true">Ponytail r3 (100% Metal Path)</button>
+          </div>
+          <div class="btn-group" role="group" aria-label="Panel tilt angle">
+            <span class="stat-label">Tilt:</span>
+            <button id="tilt-0" data-tilt="0" type="button" class="btn btn-mono tilt-btn" aria-pressed="false">0°</button>
+            <button id="tilt-20" data-tilt="20" type="button" class="btn btn-mono tilt-btn" aria-pressed="false">20°</button>
+            <button id="tilt-35" data-tilt="35" type="button" class="btn btn-mono tilt-btn btn-primary" aria-pressed="true">35°</button>
+            <button id="tilt-45" data-tilt="45" type="button" class="btn btn-mono tilt-btn" aria-pressed="false">45°</button>
+          </div>
+        </div>
+
+        <div class="svg-stage">
+          <svg id="rig-svg" viewBox="0 0 680 292" class="rig-svg" role="img" aria-label="Porch solar mount side-view load path schematic">
+            <title>Porch Solar Mount Side-Section Load Path Schematic</title>
+            <defs>
+              <marker id="arr-err" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" class="svg-marker-bad" />
+              </marker>
+              <marker id="arr-ok" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" class="svg-marker-ok" />
+              </marker>
+              <marker id="arr-warn" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" class="svg-marker-warn" />
+              </marker>
+            </defs>
+
+            <line x1="20" y1="280" x2="660" y2="280" class="svg-deck-line" />
+            <text x="26" y="273" class="svg-label-muted">Porch side (inboard)</text>
+            <text x="530" y="273" class="svg-label-muted">Yard side (outboard)</text>
+
+            <rect x="46" y="176" width="40" height="80" rx="3" class="svg-struct-box" />
+            <text x="66" y="222" text-anchor="middle" class="svg-label-strong">POST</text>
+
+            <rect x="206" y="204" width="54" height="30" rx="3" class="svg-struct-box" />
+            <text x="233" y="223" text-anchor="middle" class="svg-label-muted">Rail</text>
+
+            <g id="dynamic-rig"></g>
+          </svg>
+        </div>
+
+        <div class="grid-3">
+          <div class="stat-card">
+            <div class="stat-label">Rule #1 Load Path</div>
+            <div id="stat-rule1" class="stat-value"></div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Strut Buckling vs 2.81 kN Uplift</div>
+            <div id="stat-strut" class="stat-value mono"></div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Rattle Gate &amp; Print Scope</div>
+            <div id="stat-rattle" class="stat-value"></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="notice-banner" aria-labelledby="vis-assumptions">
+        <h2 id="vis-assumptions">Worst-Case Load Assumptions &amp; Qualified Site Wind-Load Notice</h2>
+        <p><strong>Site wind load still requires a qualified site check</strong> for local wind exposure, porch framing continuity, and post anchorage before outdoor mounting.</p>
+        <ul class="assumptions-list">
+          <li><strong>RS-M250B envelope (Nov 2026):</strong> 1540 × 760 × 30 mm, 12.2 kg, 1.1704 m², 2400 Pa negative uplift (2.81 kN / 2,810 N), 5400 Pa snow (6.32 kN / 6,320 N), 14 × (7.62 × 10.16 mm) slots, 802.6 mm inner / 1214.1 mm outer / 729.0 mm cross-width spacing.</li>
+          <li><strong>Worst-case frame &amp; strut assumptions:</strong> 1,765 N/frame peak strut compression at 20° under 2.81 kN (9,627 N grazing at 0° prevented by a positive 0° bolted stow tie); ≥ 2× uplift safety factor on Option B post ledger or Option A closed 3 × 38 mm 304 SS stirrup + independent rated post tether; ≥ 2× buckling safety factor on 1× 25 × 25 × 3.2 mm Al angle strut (37,000 N P<sub>cr</sub> vs r2 662 N/pair flat bars).</li>
+          <li><strong>Fasteners &amp; print rule:</strong> M6/M8 SS bolts + ≥ 18–20 mm fender washers + galvanic isolating washers; zero printed load-bearing parts; only 1 flat non-marring 0.4 mm H2C-compatible TPU bumper pad (Coupons 2–4 deleted, zero ASA/ABS, zero Loctite near thermoplastics).</li>
+        </ul>
+      </section>
+    </main>
+
+    <footer class="chronicle-footer">
+      <span>Dave's Anvil · Porch Load Path Visualizer</span>
+      <span>Contact: <a href="mailto:court@davesanvil.io">court@davesanvil.io</a></span>
+    </footer>
+  </div>
+  <script src="assets/visualizer.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,35 @@
+from RattleGenerated.Prelude use ThisTarget
+mod invariants ⦃this_target : ThisTarget⦄ where
+
+from Prim.Native.Nat use ℕ, ◌+◌, ◌-◌, ◌≤◌
+from Rattle.rattle_coldgate.crate.given use
+    digest_eq-given,
+    evaluate_release_gate-given,
+    evaluate_witnesses-given
+from native.List use length, take
+from std.Path use ◌≡◌
+
+abbrev pub digest_eq {𝓁} : digest_eq-given {𝓁, _}
+digest_eq = record {
+  loop-i = λ now.
+      now.i ≤ 32
+      × (now.acc ≡ 0 → take now.i now.a.now ≡ take now.i now.b.now)
+      × (take now.i now.a.now ≡ take now.i now.b.now → now.acc ≡ 0);
+  loop-i-measure = λ now. 32 - now.i;
+}
+
+abbrev pub evaluate_witnesses {𝓁} : evaluate_witnesses-given {𝓁, _}
+evaluate_witnesses = record {
+  loop-i = λ now. now.i ≤ now.n;
+  loop-i-measure = λ now. now.n - now.i;
+  loop-j = λ now. now.j ≤ now.n;
+  loop-j-measure = λ now. now.n - now.j;
+  loop-k = λ now. now.k ≤ now.n;
+  loop-k-measure = λ now. now.n - now.k;
+}
+
+abbrev pub evaluate_release_gate {𝓁} : evaluate_release_gate-given {𝓁, _}
+evaluate_release_gate = record {
+  loop-i = λ now. now.i ≤ length now.contributor_families.now;
+  loop-i-measure = λ now. length now.contributor_families - now.i;
+}

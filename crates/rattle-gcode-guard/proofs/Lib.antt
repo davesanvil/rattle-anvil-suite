@@ -1,0 +1,42 @@
+from RattleGenerated.Prelude use ThisTarget
+mod proofs ⦃this_target : ThisTarget⦄ where
+
+pub from Rattle.core.specs.Lemmas.Auto use auto as default_tactic
+
+from Prim.Native.Nat use suc, zero, ℕ, ◌*◌, ◌+◌, ◌≤◌
+from Rattle.rattle_gcode_guard.crate.needs use parse_decimal_scaled_um-overflow_add-mag-goal
+from RattleIntegers.Integer use negsuc, pos, ℤ, ◌*ℤ◌, ◌≤ℤ◌
+from RattleIntegers.Proofs.Integer use integers
+
+nat_mul_le_right : (m n B : ℕ) → n ≤ B → m * n ≤ m * B
+nat_mul_le_right zero n B h = omega
+nat_mul_le_right (suc m) n B h = omega (nat_mul_le_right m n B h)
+
+nat_mul_le_left : (m A B : ℕ) → m ≤ A → m * B ≤ A * B
+nat_mul_le_left zero A B h = omega
+nat_mul_le_left (suc m) zero B h = absurd omega
+nat_mul_le_left (suc m) (suc A) B h = omega (nat_mul_le_left m A B omega)
+
+nat_mul_le : (m n A B : ℕ) → m ≤ A → n ≤ B → m * n ≤ A * B
+nat_mul_le m n A B hm hn = omega (nat_mul_le_right m n B hn, nat_mul_le_left m A B hm)
+
+z_mul_bound : (a b : ℤ) (A B : ℕ)
+    → pos 0 ≤ℤ a → a ≤ℤ pos A → pos 0 ≤ℤ b → b ≤ℤ pos B
+    → pos 0 ≤ℤ (a *ℤ b) × (a *ℤ b) ≤ℤ pos (A * B)
+z_mul_bound (pos m) (pos n) A B _ ha _ hb =
+  (omega integers, omega (integers, nat_mul_le m n A B (omega (integers, ha)) (omega (integers, hb))))
+z_mul_bound (negsuc m) _ _ _ ha _ _ _ = absurd (omega (integers, ha))
+z_mul_bound (pos m) (negsuc n) _ _ _ _ hb _ = absurd (omega (integers, hb))
+
+pub parse_decimal_scaled_um-overflow_add-mag {𝓁} : parse_decimal_scaled_um-overflow_add-mag-goal {𝓁}
+parse_decimal_scaled_um-overflow_add-mag known =
+  let inv = known.digits.invariant in
+  let req = known.requires.bounded_scale in
+  let p1 = z_mul_bound known.digits.int_part known.args.scale_per_unit 10000000010 100000
+             inv.1 inv.2 (omega (integers, req.0)) req.1 in
+  let p2 = z_mul_bound (known.digits.int_part *ℤ known.args.scale_per_unit) known.digits.frac_div
+             1000000001000000 10000000
+             p1.0 p1.1 (omega (integers, inv.5)) inv.6 in
+  let p3 = z_mul_bound known.digits.frac_part known.args.scale_per_unit 10000000 100000
+             inv.3 (omega (integers, inv.4, inv.6)) (omega (integers, req.0)) req.1 in
+  omega (integers, known.num.is, p2.0, p2.1, p3.0, p3.1, inv.5, inv.6)

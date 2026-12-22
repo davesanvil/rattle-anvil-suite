@@ -1,0 +1,322 @@
+#![targets("x86_64-linux")]
+#![total]
+
+//! Unified zero-heap security kernel for witness verification, cross-family
+//! release gating, digest-bound approval tokens, and fail-closed MCP airlock.
+
+pub const MAX_CHECKS: usize = 16;
+pub const MAX_REVIEW_ROUNDS: u32 = 3;
+pub const MAX_TOKEN_AGE_SECS: u64 = 3_600;
+
+pub type Digest32 = [u8; 32];
+
+pub const ZERO_DIGEST: Digest32 = [0u8; 32];
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum CheckStatus {
+    Verified,
+    Failed,
+    StaleDigest,
+    FlakeDetected,
+    NotRun,
+    Unknown,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub struct WitnessEntry {
+    pub check_id_hash: Digest32,
+    pub tree_digest: Digest32,
+    pub status: CheckStatus,
+    pub firsthand: bool,
+    pub has_failed_before_on_digest: bool,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub struct ApprovalToken {
+    pub tree_digest: Digest32,
+    pub approver_id_hash: Digest32,
+    pub issued_at_s: u64,
+    pub expires_at_s: u64,
+    pub consumed: bool,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum GateVerdict {
+    Allow,
+    DenyMissingWitness,
+    DenyDuplicateCheckId,
+    DenyFailedCheck,
+    DenyStaleDigest,
+    DenyFlakeDetected,
+    DenyUnattested,
+    DenySameFamilyReviewer,
+    DenyRoundExceeded,
+    DenyApprovalMissingOrInvalid,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum McpMethod {
+    Initialize,
+    NotificationsInitialized,
+    ToolsList,
+    ToolsCall,
+    OtherUnknown,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum McpDecision {
+    AllowMethod,
+    AllowReadOnlyTool,
+    DenyUnknownMethod,
+    DenyBatchRejected,
+    DenyNotAllowlisted,
+    DenyHardDenyPattern,
+    DenyMissingReadOnlyHint,
+    DenyDestructiveHint,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub struct ToolAnnotation {
+    pub has_read_only_hint: bool,
+    pub read_only_hint: bool,
+    pub has_destructive_hint: bool,
+    pub destructive_hint: bool,
+}
+
+/// Constant-time 32-byte digest comparison (total XOR fold).
+#[total]
+#[never_panics]
+pub fn digest_eq(a: &Digest32, b: &Digest32) -> bool
+    ensures byte_fold { result ≡ true → a.now ≡ b.now }
+    ensures complete { a.now ≡ b.now → result ≡ true }
+{
+    let mut acc: u8 = 0;
+    let mut i: usize = 0;
+    while i < 32 {
+        acc |= a[i] ^ b[i];
+        i += 1;
+    }
+    acc == 0
+}
+
+/// Evaluates first-hand witness entries against `expected_digest`.
+/// Rejects insufficient count, duplicate `check_id_hash`, non-firsthand claims,
+/// stale digests, prior failures on the same digest (flake anti-laundering),
+/// and failed/not-run/unknown statuses.
+#[total]
+#[never_panics]
+pub fn evaluate_witnesses(
+    expected_digest: &Digest32,
+    required_count: usize,
+    entries: &[WitnessEntry],
+) -> GateVerdict
+    ensures bounds {
+        result ≡ types.Allow →
+            specs.WitnessCountBounds required_count (length entries.now)
+    }
+{
+    if required_count == 0 || required_count > MAX_CHECKS || entries.len() < required_count {
+        return GateVerdict::DenyMissingWitness;
+    }
+
+    let n = entries.len();
+    let mut i: usize = 0;
+    while i < n {
+        let mut j: usize = i + 1;
+        while j < n {
+            if digest_eq(&entries[i].check_id_hash, &entries[j].check_id_hash) {
+                return GateVerdict::DenyDuplicateCheckId;
+            }
+            j += 1;
+        }
+        i += 1;
+    }
+
+    let mut k: usize = 0;
+    while k < n {
+        let entry = entries[k];
+        if !entry.firsthand {
+            return GateVerdict::DenyUnattested;
+        }
+        if !digest_eq(&entry.tree_digest, expected_digest)
+            || matches!(entry.status, CheckStatus::StaleDigest)
+        {
+            return GateVerdict::DenyStaleDigest;
+        }
+        if entry.has_failed_before_on_digest
+            || matches!(entry.status, CheckStatus::FlakeDetected)
+        {
+            return GateVerdict::DenyFlakeDetected;
+        }
+        match entry.status {
+            CheckStatus::Verified => {}
+            CheckStatus::Failed => return GateVerdict::DenyFailedCheck,
+            CheckStatus::NotRun => return GateVerdict::DenyMissingWitness,
+            CheckStatus::Unknown => return GateVerdict::DenyUnattested,
+            CheckStatus::StaleDigest => return GateVerdict::DenyStaleDigest,
+            CheckStatus::FlakeDetected => return GateVerdict::DenyFlakeDetected,
+        }
+        k += 1;
+    }
+
+    GateVerdict::Allow
+}
+
+fn token_is_valid(
+    token: &ApprovalToken,
+    expected_digest: &Digest32,
+    now_s: u64,
+) -> bool
+    ensures valid_window {
+        result ≡ true →
+            specs.TokenWindowValid token.now.issued_at_s token.now.expires_at_s now_s token.now.consumed
+    }
+{
+    if digest_eq(&token.approver_id_hash, &ZERO_DIGEST) {
+        return false;
+    }
+    if !digest_eq(&token.tree_digest, expected_digest) {
+        return false;
+    }
+    if token.consumed {
+        return false;
+    }
+    if token.expires_at_s <= token.issued_at_s {
+        return false;
+    }
+    if token.expires_at_s - token.issued_at_s > MAX_TOKEN_AGE_SECS {
+        return false;
+    }
+    if now_s < token.issued_at_s || now_s > token.expires_at_s {
+        return false;
+    }
+    if now_s - token.issued_at_s > MAX_TOKEN_AGE_SECS {
+        return false;
+    }
+    true
+}
+
+/// Combined release gate enforcing witnesses, cross-family reviewer independence,
+/// review round ceiling (`1..=3`), and digest-bound approval token validity.
+#[total]
+#[never_panics]
+pub fn evaluate_release_gate(
+    expected_digest: &Digest32,
+    required_count: usize,
+    entries: &[WitnessEntry],
+    author_family_id: u64,
+    reviewer_family_id: u64,
+    contributor_families: &[u64],
+    round: u32,
+    token: &ApprovalToken,
+    now_s: u64,
+) -> GateVerdict
+    ensures allow_implies_round_and_token {
+        result ≡ types.Allow →
+            specs.RoundValid round
+            × specs.WitnessCountBounds required_count (length entries.now)
+            × specs.TokenWindowValid token.now.issued_at_s token.now.expires_at_s now_s token.now.consumed
+    }
+{
+    let witness_verdict = evaluate_witnesses(expected_digest, required_count, entries);
+    if !matches!(witness_verdict, GateVerdict::Allow) {
+        return witness_verdict;
+    }
+
+    if reviewer_family_id == author_family_id {
+        return GateVerdict::DenySameFamilyReviewer;
+    }
+    let mut i: usize = 0;
+    while i < contributor_families.len() {
+        if contributor_families[i] == reviewer_family_id {
+            return GateVerdict::DenySameFamilyReviewer;
+        }
+        i += 1;
+    }
+
+    if round < 1 || round > MAX_REVIEW_ROUNDS {
+        return GateVerdict::DenyRoundExceeded;
+    }
+
+    if !token_is_valid(token, expected_digest, now_s) {
+        return GateVerdict::DenyApprovalMissingOrInvalid;
+    }
+
+    GateVerdict::Allow
+}
+
+/// Monotonic approval token consumption: transitions `consumed: false -> true`
+/// only when all digest, identity, and age/expiry invariants hold.
+#[total]
+#[never_panics]
+pub fn consume_approval(
+    token: ApprovalToken,
+    expected_digest: &Digest32,
+    now_s: u64,
+) -> (bool, ApprovalToken)
+    ensures monotonic_consumed {
+        token.consumed ≡ true → result.0 ≡ false × result.1.consumed ≡ true
+    }
+    ensures consumed_on_accept {
+        result.0 ≡ true →
+            result.1.consumed ≡ true
+            × specs.TokenWindowValid token.issued_at_s token.expires_at_s now_s token.consumed
+    }
+{
+    if !token_is_valid(&token, expected_digest, now_s) {
+        return (false, token);
+    }
+    let updated = ApprovalToken {
+        tree_digest: token.tree_digest,
+        approver_id_hash: token.approver_id_hash,
+        issued_at_s: token.issued_at_s,
+        expires_at_s: token.expires_at_s,
+        consumed: true,
+    };
+    (true, updated)
+}
+
+/// Fail-closed MCP 2026-07-28 airlock policy evaluator.
+/// Rejects batch calls and unknown methods; gates allowlist and read-only/non-destructive
+/// annotations strictly on `McpMethod::ToolsCall`.
+#[total]
+#[never_panics]
+pub fn evaluate_mcp_airlock(
+    is_batch: bool,
+    method: McpMethod,
+    tool_in_allowlist: bool,
+    hard_deny_matched: bool,
+    ann: ToolAnnotation,
+) -> McpDecision
+    ensures tool_allow_sound {
+        result ≡ types.AllowReadOnlyTool →
+            specs.ReadOnlyToolAllowed
+                is_batch hard_deny_matched tool_in_allowlist
+                ann.has_read_only_hint ann.read_only_hint
+                ann.has_destructive_hint ann.destructive_hint
+    }
+{
+    if is_batch {
+        return McpDecision::DenyBatchRejected;
+    }
+
+    match method {
+        McpMethod::OtherUnknown => McpDecision::DenyUnknownMethod,
+        McpMethod::Initialize
+        | McpMethod::NotificationsInitialized
+        | McpMethod::ToolsList => McpDecision::AllowMethod,
+        McpMethod::ToolsCall => {
+            if hard_deny_matched {
+                McpDecision::DenyHardDenyPattern
+            } else if !tool_in_allowlist {
+                McpDecision::DenyNotAllowlisted
+            } else if !(ann.has_read_only_hint && ann.read_only_hint) {
+                McpDecision::DenyMissingReadOnlyHint
+            } else if !(ann.has_destructive_hint && !ann.destructive_hint) {
+                McpDecision::DenyDestructiveHint
+            } else {
+                McpDecision::AllowReadOnlyTool
+            }
+        }
+    }
+}
